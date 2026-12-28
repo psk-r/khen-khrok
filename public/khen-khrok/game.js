@@ -13,25 +13,43 @@ function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t
      gk 'max' = มีแต่ค่าชันสูงสุด  'est' = ค่าประมาณ ไม่แสดงให้ผู้เล่นเห็น
    ความชันในเกม = BASE ไล่ตามลำดับด่าน + REAL x ความชันจริง (สเกล log เทียบจากที่ชันน้อยสุดถึงมากสุด)
      ใช้ค่า % ตรง ๆ ไม่ได้ เพราะ 6% แทบไม่ต้องออกแรง และถ้าเกิน .34 จะเริ่มเข็นไม่ขึ้น
+   way จังหวะขึ้นลง [สัดส่วนความยาว, แบบทาง] : 1 = ขึ้นตามความชันของด่าน, 1.3 = ชันกว่า, 0 = ราบ, ติดลบ = ทางลง
+     วางตามคำบรรยายเส้นทางจริง (ดู README) ไม่ใช่ข้อมูลวัดระดับทุกเมตร
+   pos ละติจูด ลองจิจูด (โดยประมาณ ใช้คำนวณดวงอาทิตย์ ดวงจันทร์ อากาศ)  face ทิศที่เดินขึ้น องศาเข็มทิศโดยประมาณ
    gap ระยะห่างศาลา  rock วินาทีต่อหินร่วง (0 = ไม่มี)  step ระยะห่างของบนทาง (น้อย = ถี่)
    buf [ทุกกี่ชิ้นเป็นควาย, เศษ]  bufV ความเร็วควาย  rice ทุกกี่ชิ้นเป็นข้าวเหนียว  life ครกหลุดมือได้กี่ครั้ง  par เวลาดาว */
 const LEN=200, BASE=[.17,.26], REAL=.07;
 const LEVELS=[
- {name:'ภูกระดึง',at:'เลย',alt:1316,gap:60,rock:0,step:11,buf:[6,5],bufV:0.45,rice:5,life:5,par:75,grade:18,seed:11},
- {name:'ภูชี้ฟ้า',at:'เชียงราย',alt:1442,gap:60,rock:0,step:9,buf:[6,5],bufV:0.45,rice:5,life:3,par:75,grade:16,seed:18},
- {name:'กิ่วลม',at:'ห้วยน้ำดัง เชียงใหม่',alt:0,gap:60,rock:0,step:9,buf:[5,3],bufV:0.45,rice:5,life:3,par:80,grade:8,gk:'est',seed:25},
- {name:'ดอยสุเทพ',at:'เชียงใหม่',alt:1676,gap:60,rock:0,step:9,buf:[4,3],bufV:0.45,rice:5,life:3,par:80,grade:6.3,seed:32},
- {name:'ภูทับเบิก',at:'เพชรบูรณ์',alt:1768,gap:60,rock:10,step:9,buf:[4,3],bufV:0.45,rice:5,life:3,par:85,grade:8.4,seed:39},
- {name:'ภูหลงถัง',at:'เชียงราย',alt:0,gap:60,rock:9,step:9,buf:[6,5],bufV:0.45,rice:5,life:3,par:90,grade:16,gk:'max',seed:46},
- {name:'ดอยม่อนจอง',at:'เชียงใหม่',alt:1929,gap:60,rock:8,step:9,buf:[4,3],bufV:0.5,rice:5,life:3,par:90,grade:12,seed:53},
- {name:'ดอยภูคา',at:'น่าน',alt:1980,gap:60,rock:5,step:9,buf:[5,3],bufV:0.5,rice:5,life:3,par:90,grade:6.4,seed:60},
- {name:'เนินส่งญาติ',at:'ทางขึ้นภูสอยดาว',alt:0,gap:60,rock:7,step:8,buf:[4,3],bufV:0.5,rice:5,life:3,par:90,grade:15,gk:'est',seed:67},
- {name:'เนินปราบเซียน',at:'ทางขึ้นภูสอยดาว',alt:0,gap:60,rock:6,step:8,buf:[5,3],bufV:0.5,rice:5,life:3,par:95,grade:15,gk:'est',seed:74},
- {name:'ภูสอยดาว',at:'อุตรดิตถ์',alt:2120,gap:60,rock:7,step:8,buf:[3,0],bufV:0.6,rice:5,life:3,par:95,grade:26,seed:81},
- {name:'ดอยหลวงเชียงดาว',at:'เชียงใหม่',alt:2175,gap:60,rock:5.5,step:8,buf:[4,3],bufV:0.6,rice:5,life:3,par:100,grade:11,seed:88},
- {name:'ดอยผ้าห่มปก',at:'เชียงใหม่',alt:2285,gap:60,rock:5,step:8,buf:[4,3],bufV:0.6,rice:5,life:3,par:100,grade:10,seed:95},
- {name:'กิ่วแม่ปาน',at:'ดอยอินทนนท์',alt:0,gap:60,rock:4.5,step:8,buf:[3,0],bufV:0.6,rice:5,life:3,par:105,grade:12,seed:102},
- {name:'ดอยอินทนนท์',at:'เชียงใหม่',alt:2565,gap:60,rock:4,step:7,buf:[3,0],bufV:0.7,rice:5,life:3,par:110,grade:5.9,seed:109}];
+ {name:'ภูกระดึง',at:'เลย',pos:[16.87,101.78],face:315,alt:1316,gap:60,rock:0,step:11,buf:[6,5],bufV:0.45,rice:5,life:5,par:75,grade:18,seed:11,
+  way:[[1,1.1],[.3,0],[.4,.8],[.2,0],[.7,.9],[.25,0],[.4,.8],[.3,.6],[.25,0],[1.3,1.35]]},
+ {name:'ภูชี้ฟ้า',at:'เชียงราย',pos:[19.85,100.45],face:90,alt:1442,gap:60,rock:0,step:9,buf:[6,5],bufV:0.45,rice:5,life:3,par:75,grade:16,seed:18,
+  way:[[4,1],[1,0],[3,1.1],[.8,0],[2,1.2]]},
+ {name:'กิ่วลม',at:'ห้วยน้ำดัง เชียงใหม่',pos:[19.3,98.6],face:90,alt:0,gap:60,rock:0,step:9,buf:[5,3],bufV:0.45,rice:5,life:3,par:80,grade:8,gk:'est',seed:25,
+  way:[[3,1.1],[1,-.6],[3,1.1],[1,0],[2,1]]},
+ {name:'ดอยสุเทพ',at:'เชียงใหม่',pos:[18.81,98.9],face:270,alt:1676,gap:60,rock:0,step:9,buf:[4,3],bufV:0.45,rice:5,life:3,par:80,grade:6.3,seed:32,
+  way:[[3,1.1],[.8,0],[3,1.2],[.8,0],[3,1.1]]},
+ {name:'ภูทับเบิก',at:'เพชรบูรณ์',pos:[16.9,101.1],face:280,alt:1768,gap:60,rock:10,step:9,buf:[4,3],bufV:0.45,rice:5,life:3,par:85,grade:8.4,seed:39,
+  way:[[2,1.3],[.8,0],[2,1.3],[.8,0],[2,1.3],[.8,0],[2,1.3],[.8,0],[2,1.3]]},
+ {name:'ภูหลงถัง',at:'เชียงราย',pos:[19.78,100.37],face:90,alt:0,gap:60,rock:9,step:9,buf:[6,5],bufV:0.45,rice:5,life:3,par:90,grade:16,gk:'max',seed:46,
+  way:[[1,.8],[9,1.2]]},
+ {name:'ดอยม่อนจอง',at:'เชียงใหม่',pos:[17.48,98.47],face:90,alt:1929,gap:60,rock:8,step:9,buf:[4,3],bufV:0.5,rice:5,life:3,par:90,grade:12,seed:53,
+  way:[[2,.8],[1,0],[2.2,1.5],[1,-.6],[1.2,.9],[1,-.6],[1.6,1.1]]},
+ {name:'ดอยภูคา',at:'น่าน',pos:[19.2,101.08],face:90,alt:1980,gap:60,rock:5,step:9,buf:[5,3],bufV:0.5,rice:5,life:3,par:90,grade:6.4,seed:60,
+  way:[[3,1.3],[1.7,-.6],[2.5,1.3],[1.7,-.6],[2.5,1.3]]},
+ {name:'เนินส่งญาติ',at:'ทางขึ้นภูสอยดาว',pos:[17.73,100.98],face:90,alt:0,gap:60,rock:7,step:8,buf:[4,3],bufV:0.5,rice:5,life:3,par:90,grade:15,gk:'est',seed:67,
+  way:[[3,.85],[1,0],[3,1.1],[1,0],[2,1]]},
+ {name:'เนินปราบเซียน',at:'ทางขึ้นภูสอยดาว',pos:[17.73,100.98],face:90,alt:0,gap:60,rock:6,step:8,buf:[5,3],bufV:0.5,rice:5,life:3,par:95,grade:15,gk:'est',seed:74,
+  way:[[1,.8],[6,1.25],[1.8,0],[1.2,.8]]},
+ {name:'ภูสอยดาว',at:'อุตรดิตถ์',pos:[17.73,101.0],face:90,alt:2120,gap:60,rock:7,step:8,buf:[3,0],bufV:0.6,rice:5,life:3,par:100,grade:26,seed:81,
+  way:[[1.2,.75],[.6,0],[1.4,1.05],[.9,-.5],[1.4,.65],[.6,0],[1.2,.9],[.7,0],[2,1.2]]},
+ {name:'ดอยหลวงเชียงดาว',at:'เชียงใหม่',pos:[19.4,98.89],face:100,alt:2175,gap:60,rock:5.5,step:8,buf:[4,3],bufV:0.6,rice:5,life:3,par:100,grade:11,seed:88,
+  way:[[2,1],[1.2,0],[1.8,1.2],[1,-.5],[1.8,1.1],[1.2,0],[1.8,1.4]]},
+ {name:'ดอยผ้าห่มปก',at:'เชียงใหม่',pos:[20.06,99.15],face:90,alt:2285,gap:60,rock:5,step:8,buf:[4,3],bufV:0.6,rice:5,life:3,par:100,grade:10,seed:95,
+  way:[[1.4,1.4],[1,0],[2,1],[.8,0],[2,1.4],[1,0],[1.8,1.1]]},
+ {name:'กิ่วแม่ปาน',at:'ดอยอินทนนท์',pos:[18.56,98.48],face:270,alt:0,gap:60,rock:4.5,step:8,buf:[3,0],bufV:0.6,rice:5,life:3,par:105,grade:12,seed:102,
+  way:[[1,-.5],[2.6,1.2],[1,-.6],[2.4,1.4],[1,-.6],[2,1.2]]},
+ {name:'ดอยอินทนนท์',at:'เชียงใหม่',pos:[18.59,98.49],face:290,alt:2565,gap:60,rock:4,step:7,buf:[3,0],bufV:0.7,rice:5,life:3,par:110,grade:5.9,seed:109,
+  way:[[2.6,.6],[.9,-.5],[1.8,1.2],[.8,-.5],[2.1,1.25],[1.9,1.65],[.5,.4]]}];
 const LAST=LEVELS.length-1;
 const GR=LEVELS.map(l=>Math.log(l.grade)),G0=Math.min(...GR),G1=Math.max(...GR);
 LEVELS.forEach((l,i)=>{l.L=LEN;l.slope=lerp(...BASE,i/LAST)+REAL*(GR[i]-G0)/(G1-G0);l.peak=l.name.startsWith('กิ่ว')?l.name:'ยอด'+l.name});
@@ -56,9 +74,9 @@ const M=(c,o={})=>new T.MeshStandardMaterial({color:c,flatShading:true,roughness
 const mesh=(g,m,x=0,y=0,z=0,p)=>{const o=new T.Mesh(g,m.isMaterial?m:M(m));o.position.set(x,y,z);o.castShadow=true;p&&p.add(o);return o};
 const box=(w,h,d)=>new T.BoxGeometry(w,h,d), cyl=(a,b,h,n=8)=>new T.CylinderGeometry(a,b,h,n), ico=(r,d=0)=>new T.IcosahedronGeometry(r,d);
 
-const skyM=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{a:{value:new T.Color()},b:{value:new T.Color()},s:{value:V(-.45,.3,-.84).normalize()},g:{value:new T.Color()}},
+const skyM=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{a:{value:new T.Color()},b:{value:new T.Color()},s:{value:V(-.45,.3,-.84).normalize()},g:{value:new T.Color()},v:{value:1}},
  vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:'varying vec3 p;uniform vec3 a,b,s,g;void main(){vec3 d=normalize(p);float h=clamp(d.y*1.7+.06,0.,1.);vec3 c=mix(b,a,pow(h,.75));float k=max(dot(d,s),0.);c=mix(c,g,smoothstep(.9965,.9972,k));c+=g*pow(k,14.)*.28;gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}'});
+ fragmentShader:'varying vec3 p;uniform vec3 a,b,s,g;uniform float v;void main(){vec3 d=normalize(p);float h=clamp(d.y*1.7+.06,0.,1.);vec3 c=mix(b,a,pow(h,.75));float k=max(dot(d,s),0.);c=mix(c,g,smoothstep(.9965,.9972,k)*v);c+=g*pow(k,14.)*.28*v;gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}'});
 const sky=new T.Group();scene.add(sky);sky.add(new T.Mesh(new T.SphereGeometry(700,32,20),skyM));
 const ridges=[[420,120,.72],[330,80,.5],[250,42,.3]].map(([r,h,k],n)=>{const pos=[],q=rng(n+5),N=90,hs=[];
  for(let i=0;i<N;i++)hs.push(h*(.35+.4*Math.abs(Math.sin(i*.37+n*2))+.35*q()));hs.push(hs[0]);
@@ -67,10 +85,46 @@ const ridges=[[420,120,.72],[330,80,.5],[250,42,.3]].map(([r,h,k],n)=>{const pos
 const cloudM=new T.MeshStandardMaterial({color:0xffffff,flatShading:true,roughness:1,emissive:0xffffff,emissiveIntensity:.25,fog:false});
 const clouds=new T.InstancedMesh(ico(1,1),cloudM,110);clouds.frustumCulled=false;sky.add(clouds);
 {const q=rng(8),m=new T.Matrix4();for(let i=0;i<110;i++){const a=q()*6.283,r=150+q()*130,s=12+q()*22;m.compose(V(Math.cos(a)*r,-46+q()*14,Math.sin(a)*r),new T.Quaternion(),V(s*1.7,s*.42,s));clouds.setMatrixAt(i,m)}}
-const DAY=[['#3f9fc4','#ffe6bd','#fff3c9','#fff0cf'],['#2f8fd0','#d3efec','#fffbe0','#fff8e8'],['#4b74b8','#ffc98a','#ffe08a','#ffd59a'],['#35346f','#ff8a5c','#ffd070','#ffb07a']].map(r=>r.map(c=>new T.Color(c)));
-function setDay(p){const f=clamp(p,0,.9999)*3,i=f|0,t=f-i,mix=k=>DAY[i][k].clone().lerp(DAY[i+1][k],t),low=mix(1);
- skyM.uniforms.a.value.copy(mix(0));skyM.uniforms.b.value.copy(low);skyM.uniforms.g.value.copy(mix(2));scene.fog.color.copy(low);sun.color.copy(mix(3));
- const far=mix(0).lerp(new T.Color('#1d4a5a'),.45);ridges.forEach(m=>m.material.color.copy(far).lerp(low,m.userData.k));cloudM.color.copy(low).lerp(new T.Color('#fff'),.6)}
+/* ---------- ฟ้าตามเวลาจริงและอากาศ (คำนวณใน sky.js) ---------- */
+const K=window.KrokSky, hue=c=>new T.Color(c), WHITE=hue('#fff'), smooth=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};
+// ความสูงดวงอาทิตย์ (องศา) -> ฟ้าบน ขอบฟ้า แสงรอบดวงอาทิตย์ สีแดด
+const SKY=[[-16,'#0a1233','#22305c','#000','#fff'],[-8,'#1b2558','#57487c','#c0607a','#ff9a70'],[-1,'#35346f','#ff8a5c','#ffd070','#ffb07a'],[7,'#4b74b8','#ffc98a','#ffe08a','#ffd59a'],[18,'#3f9fc4','#ffe6bd','#fff3c9','#fff0cf'],[45,'#2f8fd0','#d3efec','#fffbe0','#fff8e8']].map(r=>r.map((c,i)=>i?hue(c):c));
+const starM=new T.PointsMaterial({color:'#fff',size:2.2,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false});
+{const q=rng(21),p=[];for(let i=0;i<420;i++){const a=q()*6.283,y=.06+q()*.94,w=Math.sqrt(1-y*y)*640;p.push(Math.cos(a)*w,y*640,Math.sin(a)*w)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));sky.add(new T.Points(g,starM))}
+const moonC=document.createElement('canvas');moonC.width=moonC.height=128;const moonT=new T.CanvasTexture(moonC);moonT.colorSpace=T.SRGBColorSpace;
+const moon=new T.Sprite(new T.SpriteMaterial({map:moonT,transparent:true,fog:false,depthWrite:false}));moon.scale.setScalar(62);sky.add(moon);
+function drawMoon(lit){const x=moonC.getContext('2d'),R=52;x.clearRect(0,0,128,128);x.save();x.translate(64,64);x.fillStyle='#ffffff1c';x.beginPath();x.arc(0,0,R,0,7);x.fill();
+ x.fillStyle='#fff8dc';x.beginPath();x.arc(0,0,R,-Math.PI/2,Math.PI/2);x.ellipse(0,0,Math.abs(1-2*lit)*R,R,0,Math.PI/2,-Math.PI/2,lit<.5);x.fill();x.globalCompositeOperation='source-atop';x.fillStyle='#c9bf9c66';for(const[a,b,c]of[[-14,-16,13],[14,6,16],[-10,20,9],[24,-20,8]]){x.beginPath();x.arc(a,b,c,0,7);x.fill()}x.restore();moonT.needsUpdate=true}
+const lamp=new T.PointLight('#ffd9a0',0,34,1.1);scene.add(lamp); // ตะเกียงตอนมืด ให้ยังเห็นหินกับควาย
+const DROPS=calm?160:520,rainG=new T.BufferGeometry(),rainP=new Float32Array(DROPS*6),rainM=new T.LineBasicMaterial({color:'#dcebff',transparent:true,opacity:.5,fog:false});
+rainG.setAttribute('position',new T.BufferAttribute(rainP,3));const rainL=new T.LineSegments(rainG,rainM);rainL.frustumCulled=false;rainL.visible=false;scene.add(rainL);
+for(let i=0;i<DROPS;i++){rainP[i*6]=(Math.random()-.5)*26;rainP[i*6+1]=Math.random()*16-6;rainP[i*6+2]=(Math.random()-.5)*26}
+const lightDir=V(0,1,0);let W=K.CLEAR,hasW=false,fakeT=null,fakeW=null,flash=0,skyAt=0;
+const nowMs=()=>fakeT??Date.now();
+const dirOf=(o,face,min=-90)=>{const a=(o.az-face)*Math.PI/180,h=Math.max(o.alt,min)*Math.PI/180;return V(Math.sin(a)*Math.cos(h),Math.sin(h),-Math.cos(a)*Math.cos(h))};
+function paintSky(){const ms=nowMs(),[la,lo]=lv.pos,S0=K.sunAt(ms,la,lo),M0=K.moonAt(ms,la,lo),h=S0.alt;
+ let i=0;while(i<SKY.length-2&&h>SKY[i+1][0])i++;const f=clamp((h-SKY[i][0])/(SKY[i+1][0]-SKY[i][0]),0,1),mix=k=>SKY[i][k].clone().lerp(SKY[i+1][k],f);
+ const day=smooth(-8,10,h),wet=clamp(W.rain/2,0,1),gloom=clamp(Math.max(smooth(.45,1,W.cloud)*.75,wet*.9,W.thunder?.95:0),0,1),fog=clamp(Math.max(W.fog,wet*.35),0,1);
+ const grey=hue('#2a3450').lerp(hue('#aebac2'),day),low=mix(2).lerp(grey,gloom*.85).lerp(hue('#2c3654').lerp(hue('#dfe5e4'),day),fog*.8),high=mix(1).lerp(grey.clone().multiplyScalar(.8),gloom*.85).lerp(low,fog*.9),clear=(1-gloom)*(1-fog*.9);
+ const low2=o=>({az:o.az,alt:o.alt>0?14*(1-Math.exp(-o.alt/6))+o.alt*.04:o.alt}),sd=dirOf(low2(S0),lv.face),md=dirOf(low2(M0),lv.face), // ทิศตรงจริง แต่ปรับความสูงให้พ้นสันเขาแต่ยังอยู่ในจอ
+ u=skyM.uniforms,rs=dirOf(S0,lv.face),rm=dirOf(M0,lv.face);u.a.value.copy(high);u.b.value.copy(low);u.g.value.copy(mix(3));u.s.value.copy(sd);u.v.value=smooth(-5,-.5,h)*clear;
+ scene.fog.color.copy(low);scene.fog.near=lerp(45,6,fog);scene.fog.far=lerp(210,62,fog);
+ const far=high.clone().lerp(hue('#1d4a5a').multiplyScalar(lerp(.35,1,day)),.45);ridges.forEach(m=>m.material.color.copy(far).lerp(low,lerp(m.userData.k,1,fog*.9)));
+ cloudM.color.copy(low).lerp(WHITE.clone().multiplyScalar(lerp(.35,1,day)),.6);cloudM.emissiveIntensity=lerp(.03,.25,day);
+ starM.opacity=smooth(-5,-13,h)*clear;const mv=smooth(-2,3,M0.alt)*clear*lerp(1,.45,day);moon.visible=mv>.02;moon.material.opacity=mv;moon.position.copy(md).multiplyScalar(600);
+ drawMoon(M0.lit);{const r=rm.clone().cross(V(0,1,0)).normalize(),p=r.clone().cross(rm);moon.material.rotation=Math.atan2(rs.dot(p),rs.dot(r))}
+ const ml=smooth(0,12,M0.alt)*M0.lit*(1-gloom*.7),bySun=h>-3;lightDir.copy(bySun?dirOf(S0,lv.face,16):M0.alt>0?dirOf(M0,lv.face,25):V(-.4,.85,.25).normalize());
+ sun.color.copy(bySun?mix(4):hue('#a9c0ff'));sun.intensity=bySun?lerp(.5,2.6,smooth(-3,12,h))*(1-gloom*.7)*(1-fog*.4):.45+1.1*ml;
+ hemi.color.copy(hue('#8fa6e8').lerp(WHITE,day));hemi.userData.i=lerp(.8,1.5,day)*(1-gloom*.12);lamp.userData.i=(1-smooth(-6,4,h))*17;document.body.classList.toggle('night',h<0);
+ {const at2=o=>`translate(${(clamp((o.ha+95)/190,0,1)*276+12).toFixed(1)} ${(38-Math.sin(Math.max(0,o.alt)*Math.PI/180)*27).toFixed(1)})`,rx=Math.abs(1-2*M0.lit)*7; // ฟ้าในแผนที่เล็ก ซ้าย = ตะวันออก ขวา = ตะวันตก
+  $('map').style.background=`linear-gradient(#${high.getHexString()},#${low.getHexString()})`;
+  $('orb').innerHTML=(h>-1?`<circle r="6.500" transform="${at2(S0)}" fill="#ffd75e" stroke="#fff6e2" stroke-width="1.500" opacity="${lerp(.35,1,clear)}"/>`:'')+(M0.alt>0?`<g transform="${at2(M0)} scale(${M0.waxing?1:-1} 1)" opacity="${lerp(.35,1,clear)*lerp(1,.6,day)}"><circle r="7" fill="#7f8bb3" opacity=".45"/><path d="M0-7A7 7 0 0 1 0 7A${rx.toFixed(2)} 7 0 0 ${M0.lit>.5?1:0} 0-7" fill="#fff8dc"/></g>`:'')}
+ rainL.visible=W.rain>=.2;rainG.setDrawRange(0,2*Math.round(DROPS*clamp(.35+W.rain/6,0,1)));rainM.opacity=lerp(.32,.5,day)}
+function tickSky(dt){if((skyAt-=dt)<=0){skyAt=15;const w=fakeW??K.now(wxOf[sel],nowMs());hasW=!!w;W=w||K.CLEAR;paintSky()}
+ if(W.thunder&&!calm&&flash<=0&&Math.random()<dt*.12){flash=.5;tone(55,.5,1.6,.35,'sawtooth',28)}flash=Math.max(0,flash-dt);
+ hemi.intensity=hemi.userData.i+(flash>.38||flash>.12&&flash<.22?1.6:0);lamp.intensity=lamp.userData.i;lamp.position.copy(hero.localToWorld(V(.9,2.9,-1.2)));
+ if(rainL.visible){const v=dt*(calm?9:22);rainL.position.copy(cam.position);for(let i=0;i<DROPS;i++){const a=i*6;let y=rainP[a+1]-v;if(y<-7){y+=16;rainP[a]=(Math.random()-.5)*26;rainP[a+2]=(Math.random()-.5)*26}rainP[a+1]=y;rainP[a+3]=rainP[a]+.05;rainP[a+4]=y+.55;rainP[a+5]=rainP[a+2]}rainG.attributes.position.needsUpdate=true}
+ if(drizzle)drizzle.gain.setTargetAtTime(rainL.visible&&G.mode!=='pause'?.05+Math.min(.16,W.rain*.03):0,AC.currentTime,.4)}
 
 /* ---------- ตัวละคร ---------- */
 function speckle(a,b,n){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),q=rng(3);x.fillStyle=a;x.fillRect(0,0,256,256);for(let i=0;i<n;i++){x.fillStyle=b[q()*b.length|0];x.fillRect(q()*256,q()*256,2+q()*5,2+q()*5)}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;return t}
@@ -122,8 +176,8 @@ function build(n){
  lv=LEVELS[n];world=new T.Group();scene.add(world);objs=[];rocks=[];rests=[];signs.length=0;
  const q=rng(lv.seed),L=lv.L,N=L+OFF*2+1;
  const cnt=Math.round(L/lv.gap);for(let i=1;i<cnt;i++)rests.push(Math.round(L*i/cnt));
- const raw=[];S=[];H=[];C=[];const ph=q()*6;
- for(let i=0;i<N;i++){const s=i-OFF;let k=lv.slope*(.72+.28*s/L+.38*Math.sin(s*.11+ph)+.16*Math.sin(s*.27));if(s<6||s>L-9)k=0;for(const r of rests)if(Math.abs(s-r)<6)k=0;if(s<-14)k=.12;if(s>L+12)k=-.9;raw.push(k)}
+ const raw=[],ws=lv.way.reduce((a,w)=>a+w[0],0),way=s=>{let d=clamp((s-6)/(L-15),0,.9999)*ws;for(const w of lv.way)if((d-=w[0])<0)return w[1]};S=[];H=[];C=[];q();
+ for(let i=0;i<N;i++){const s=i-OFF;const m=way(s);let k=m>0?lv.slope*m*(1+.12*Math.sin(s*.27)):m*.25;if(s<6||s>L-9)k=0;for(const r of rests)if(Math.abs(s-r)<6)k=0;if(s<-14)k=.12;if(s>L+12)k=-.9;raw.push(k)}
  let h=0;for(let i=0;i<N;i++){let a=0,c=0;for(let j=-3;j<=3;j++)if(raw[i+j]!==undefined){a+=raw[i+j];c++}S[i]=a/c;H[i]=h;h+=S[i];const s=i-OFF;C[i]=(Math.sin(s*.045)*5+Math.sin(s*.019+1)*9-9*Math.sin(1))*clamp((s-4)/40,0,1)}
  const h0=H[OFF];for(let i=0;i<N;i++)H[i]-=h0;
  // พื้นภูเขา
@@ -153,13 +207,13 @@ function build(n){
  const used=[];ING.forEach((_,i)=>{let s=Math.round(L*(i+.75)/5.6);while(!free(s))s++;used.push(s);put('ing',ingObj(i),s,(q()<.5?-1:1)*(1+q()*1.6),1.1,{i})});
  let k=0;for(let s=26;s<L-16;s+=lv.step+q()*7){if(!free(s)||used.some(u=>Math.abs(u-s)<5))continue;k++;const x=(q()-.5)*5;
   if(k%lv.rice===2)put('rice',rice(),s,x,1);else if(k%9===4)put('yadom',yadom(),s,x,1);
-  else if(k%lv.buf[0]===lv.buf[1])put('buf',buffalo(),s,0,0,{ph:q()*6});
+  else if(k%lv.buf[0]===lv.buf[1]&&lv.slope*way(s)<.35)put('buf',buffalo(),s,0,0,{ph:q()*6});
   else{const o=mesh(stoneG,stoneM);o.scale.set(1.05,.85,.9);put('stone',o,s,x,.4)}}
  sun.shadow.needsUpdate=true;
  // แผนที่เล็ก
  const top=H[OFF+L],mp=[];for(let s=0;s<=L;s+=5)mp.push(`${(s/L*292+4).toFixed(1)},${(46-at(H,s)/top*38).toFixed(1)}`);
  $('map').setAttribute('viewBox','0 0 300 52');$('map').setAttribute('preserveAspectRatio','none');
- $('map').innerHTML=`<polygon points="4,52 ${mp.join(' ')} 296,52" fill="#7fae3f"/><polyline points="${mp.join(' ')}" fill="none" stroke="#c4552a" stroke-width="3"/>${rests.map(r=>`<path d="M${r/L*292-2} ${46-at(H,r)/top*38}l6-9 6 9z" fill="#d92b2b"/>`).join('')}<circle id="dot" r="5.500" fill="#1c2550" stroke="#fff" stroke-width="2"/>`;
+ $('map').innerHTML=`<polygon points="4,52 ${mp.join(' ')} 296,52" fill="#7fae3f"/><polyline points="${mp.join(' ')}" fill="none" stroke="#c4552a" stroke-width="3"/>${rests.map(r=>`<path d="M${r/L*292-2} ${46-at(H,r)/top*38}l6-9 6 9z" fill="#d92b2b"/>`).join('')}<g id="orb"></g><circle id="dot" r="5.500" fill="#1c2550" stroke="#fff" stroke-width="2"/>`;
 }
 
 /* ---------- ฝุ่น ---------- */
@@ -167,9 +221,9 @@ const dust=[...Array(calm?0:26)].map(()=>{const m=new T.Mesh(ico(.16),new T.Mesh
 const puff=(p,n=1,c='#e8a878')=>{for(;n--&&dust.length;){const d=dust[di++%dust.length];d.m.position.copy(p);d.m.material.color.set(c);d.t=.6;d.v.set((Math.random()-.5)*3,1+Math.random()*2,(Math.random()-.5)*2);d.m.visible=true}};
 
 /* ---------- เสียง (สังเคราะห์ทั้งหมด) ---------- */
-let AC,master,grind,muted=store.get('mute',false),beat=0,nextN=0;
+let AC,master,grind,drizzle,muted=store.get('mute',false),beat=0,nextN=0;
 function audio(){if(AC){AC.state==='suspended'&&AC.resume();return}try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=muted?0:.5;master.connect(AC.destination);
- const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1);const n=AC.createBufferSource();n.buffer=b;n.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=170;grind=AC.createGain();grind.gain.value=0;n.connect(f).connect(grind).connect(master);n.start()}catch{AC=null}}
+ const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1);const n=AC.createBufferSource();n.buffer=b;n.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=170;grind=AC.createGain();grind.gain.value=0;n.connect(f).connect(grind).connect(master);const hp=AC.createBiquadFilter();hp.type='bandpass';hp.frequency.value=2600;hp.Q.value=.4;drizzle=AC.createGain();drizzle.gain.value=0;n.connect(hp).connect(drizzle).connect(master);n.start()}catch{AC=null}}
 function tone(f,t=0,d=.3,g=.2,type='sine',to){if(!AC)return;const w=AC.currentTime+t,o=AC.createOscillator(),a=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,w);to&&o.frequency.exponentialRampToValueAtTime(to,w+d);a.gain.setValueAtTime(g,w);a.gain.exponentialRampToValueAtTime(.0008,w+d);o.connect(a).connect(master);o.start(w);o.stop(w+d)}
 const ranat=(f,t,g=.13)=>{tone(f,t,.32,g);tone(f*3.9,t,.07,g*.4)};
 const sfx={hup:()=>tone(150,0,.16,.16,'sawtooth',95),hit:()=>{tone(110,0,.3,.5,'square',38);tone(70,0,.4,.5,'sine',30)},get:()=>[0,1,2].forEach(i=>ranat([784,988,1175][i],i*.07,.22)),fail:()=>tone(420,0,.8,.25,'triangle',70),rest:()=>[523,659,784].forEach((f,i)=>ranat(f,i*.1,.18)),win:()=>[523,587,659,784,880,1047,880,1047,1175,1568].forEach((f,i)=>ranat(f,i*.13,.26)),moo:()=>tone(130,0,.8,.18,'sawtooth',85)};
@@ -180,21 +234,28 @@ function music(){if(!AC||AC.state!=='running')return;if(nextN<AC.currentTime)nex
 // open = ด่านสูงสุดที่ปลดล็อก  rec[ด่าน] = {t:เวลาดีที่สุด, s:ดาวมากที่สุด}
 const rec=store.get('rec',null)??(b=>b[0]?{0:{t:b[0],s:1}}:{})(store.get('best',{})); // เก็บสถิติเนินแรกจากเวอร์ชัน 3 ด่าน
 let open=clamp(store.get('open',rec[0]?1:0),0,LAST),sel=clamp(store.get('sel',0),0,open);
-const G={mode:'menu',s:0,x:0,tx:0,v:0,pow:100,hold:false,tired:false,turbo:0,time:0,falls:0,got:[],roll:0,step:0,side:0,face:0,shake:0,rockT:6,inRest:-1,winT:0,flash:0,top:0};
+const G={mode:'menu',s:0,x:0,tx:0,v:0,pow:100,hold:false,tired:false,turbo:0,time:0,falls:0,got:[],roll:0,step:0,side:0,face:0,shake:0,rockT:6,inRest:-1,winT:0,flash:0,top:0,down:false};
 let sayT=0,sayCd=0;const say=(t,d=1.5)=>{$('say').textContent=t;$('say').classList.add('on');sayT=d;sayCd=5};
 const pick=a=>a[Math.random()*a.length|0];
-const LINE={push:['ฮึบ!','เอ้า ฮุยเลฮุย!','ใครใช้ให้เข็นวะ','หลังจะหัก','อีกนิดเดียว…มั้ง','ไม่น่ารับปากเลย','หนักกว่าหนี้อีก'],tired:['ไม่ไหวแล้วโว้ย!','ครกกูววว!','กลับมาก่อนนน!'],hit:['โอ๊ย!','เจ็บนะเว้ย!','มองทางหน่อย!'],rest:['ค่อยยังชั่ว','ขอพักแป๊บ','ลมเย็นดีแท้'],slip:['ไหลแล้ว ๆ','เข็นต่อเร็ว!']};
-function reset(){Object.assign(G,{s:0,x:0,tx:0,v:0,pow:100,hold:false,tired:false,turbo:0,time:0,falls:0,got:[],side:0,face:0,shake:0,rockT:6,inRest:-1,winT:0,top:0});rocks.forEach(r=>world.remove(r.o));rocks=[];objs.forEach(o=>{o.done=false;o.o.visible=true});krok.rotation.set(0,0,0);krokSpin.position.set(0,RAD,0);man.position.set(0,0,0);hudIng();hudLife()}
+const LINE={push:['ฮึบ!','เอ้า ฮุยเลฮุย!','ใครใช้ให้เข็นวะ','หลังจะหัก','อีกนิดเดียว…มั้ง','ไม่น่ารับปากเลย','หนักกว่าหนี้อีก'],tired:['ไม่ไหวแล้วโว้ย!','ครกกูววว!','กลับมาก่อนนน!'],hit:['โอ๊ย!','เจ็บนะเว้ย!','มองทางหน่อย!'],rest:['ค่อยยังชั่ว','ขอพักแป๊บ','ลมเย็นดีแท้'],slip:['ไหลแล้ว ๆ','เข็นต่อเร็ว!'],down:['ทางลง สบายละ','ไปเองเลยลูก','ได้พักแขนแล้ว']};
+function reset(){Object.assign(G,{s:0,x:0,tx:0,v:0,pow:100,hold:false,tired:false,turbo:0,time:0,falls:0,got:[],side:0,face:0,shake:0,rockT:6,inRest:-1,winT:0,top:0,down:false});rocks.forEach(r=>world.remove(r.o));rocks=[];objs.forEach(o=>{o.done=false;o.o.visible=true});krok.rotation.set(0,0,0);krokSpin.position.set(0,RAD,0);man.position.set(0,0,0);hudIng();hudLife()}
 const hudIng=()=>[...$('ing').children].forEach((e,i)=>e.classList.toggle('on',G.got.includes(i)));
 const krokSvg='<svg viewBox="0 0 24 24"><path d="M3 4h18l-2 8c-1 3-3 4-3 6l2 3H6l2-3c0-2-2-3-3-6z" fill="#6d727c" stroke="#1c2550" stroke-width="1.500" stroke-linejoin="round"/></svg>';
 const hudLife=()=>{const n=lv.life-G.falls;$('life').setAttribute('aria-label',`ครกหลุดมือได้อีก ${n} ครั้ง`);$('life').innerHTML=Array.from({length:lv.life},(_,i)=>krokSvg.replace('<svg',i<n?'<svg':'<svg class="x"')).join('')};
 const show=id=>['menu','paused','end','share','hud'].forEach(k=>$(k).hidden=!(k===id||k==='hud'&&(id==='paused')));
 const fmt=t=>`${t/60|0}:${String(t%60|0).padStart(2,'0')}`;
+const wxOf={};
+// บรรทัดอากาศและช่วงเวลาน่าขึ้นในหน้าเลือกด่าน
+function wxText(){const ms=nowMs(),l=LEVELS[sel],h=wxOf[sel],M0=K.moonAt(ms,...l.pos),{rise,set}=K.sunTimes(ms,...l.pos),dark=ms<rise||ms>set,w=fakeW??K.now(h,ms),b=K.best(h,ms,...l.pos);
+ $('wn').textContent=`ตอนนี้ ${K.clock(ms)} ${w?K.word(w):h===undefined?'กำลังดูอากาศ':'ไม่รู้อากาศ'} ${dark?`จันทร์${M0.waxing?'ข้างขึ้น':'ข้างแรม'} ${Math.round(M0.lit*100)}%`:`ตะวันตก ${K.clock(set)}`}`;
+ $('wb').textContent=b?`${b.bad?'ฝนน้อยสุด':'น่าขึ้นสุด'}${b.day} ${b.span} ${b.why}`:`ตะวันขึ้น ${K.clock(rise)} ตก ${K.clock(set)}`;$('wc').hidden=!h}
+async function wx(){const i=sel;wxText();const h=await K.load(...LEVELS[i].pos);wxOf[i]=h;if(i===sel){skyAt=0;if(G.mode==='menu')wxText()}}
+setInterval(()=>{if(G.mode==='menu')wxText()},3e4);
 const lockSvg='<svg viewBox="0 0 24 24" width="20" height="20"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.500"/></svg>';
 function menu(){G.mode='menu';build(sel);reset();show('menu');$('say').classList.remove('on');const l=LEVELS[sel],b=rec[sel];
- $('ln').textContent=l.name;$('hl').textContent=l.life;$('li').textContent=l.at+(l.alt?` สูง ${l.alt.toLocaleString('en')} ม.`:'')+(l.gk==='est'?'':` ${l.gk==='max'?'ชันสุด':'ชัน'} ${Math.round(l.grade)}%`);$('lb').textContent=b?`สถิติ ${fmt(b.t)}`:'ยังไม่ผ่าน';
+ skyAt=0;wx();$('how').hidden=!!rec[0]&&innerHeight<760;$('ln').textContent=l.name;$('hl').textContent=l.life;$('li').textContent=l.at+(l.alt?` สูง ${l.alt.toLocaleString('en')} ม.`:'')+(l.gk==='est'?'':` ${l.gk==='max'?'ชันสุด':'ชัน'} ${Math.round(l.grade)}%`);$('lb').textContent=b?`สถิติ ${fmt(b.t)}`:'ยังไม่ผ่าน';
  $('lv').innerHTML=LEVELS.map((l,i)=>i>open?`<button disabled aria-label="ด่าน ${i+1} ${l.name} ยังล็อกอยู่">${lockSvg}</button>`:`<button aria-pressed="${i===sel}" data-i="${i}" id="lv${i}" aria-label="ด่าน ${i+1} ${l.name} ${rec[i]?.s||0} ดาว">${i+1}<small>${[0,1,2].map(k=>`<i class="${k<(rec[i]?.s||0)?'on':''}">★</i>`).join('')}</small></button>`).join('')}
-function start(){audio();store.set('sel',sel);if(LEVELS[sel]!==lv)build(sel);reset();G.mode='play';shot=null;show('hud');snapCam=true;say('เอ้า ฮึบ!')}
+function start(){audio();store.set('sel',sel);if(LEVELS[sel]!==lv)build(sel);reset();skyAt=0;wx();G.mode='play';shot=null;show('hud');snapCam=true;say('เอ้า ฮึบ!')}
 $('lv').onclick=e=>{const b=e.target.closest('button');if(b){sel=+b.dataset.i;menu();$('lv'+sel).focus({preventScroll:true})}};
 $('go').onclick=start;$('again').onclick=start;$('home').onclick=menu;$('quit').onclick=menu;
 $('next').onclick=()=>{if(G.mode==='win'){if(sel===LAST)return menu();sel++}start()};
@@ -219,14 +280,15 @@ function step(dt){
  G.tx=clamp(G.tx+st*6*dt,-2.8,2.8);G.time+=dt;G.turbo=Math.max(0,G.turbo-dt);
  const rest=rests.findIndex(r=>Math.abs(r-G.s)<5);
  if(rest>=0&&rest!==G.inRest&&!G.tired){sfx.rest();say(pick(LINE.rest))}G.inRest=rest;
+ const down=sl<-.04;if(down&&!G.down&&!G.tired)say(pick(LINE.down));G.down=down;
  if(G.tired){
-  G.v+=((sl>.06?-9.5:-3.5)-G.v)*1.6*dt;G.pow+=9*dt;
+  G.v+=((sl>.06?-9.5:sl<-.04?0:-3.5)-G.v)*1.6*dt;G.pow+=9*dt;
   if(rest>=0||G.s<=.5)G.v*=1-6*dt;
   if(G.pow>=45){G.tired=false;G.v=Math.max(G.v,-1);say('จับได้แล้ว!')}
  }else{
   const pushing=G.hold;let vt,r;
   if(pushing){vt=(5.6-6.2*Math.max(0,sl))*(G.turbo>0?1.55:1);r=2.8;if(G.turbo<=0)G.pow-=(5.5+22*Math.max(0,sl))*dt*(rest>=0?.2:1)}
-  else{vt=sl>.07?-sl*3.4:0;r=4;G.pow+=(rest>=0?42:sl>.07?17:26)*dt;if(sl>.2&&sayCd<=0&&G.v<-.4)say(pick(LINE.slip))}
+  else{vt=sl>.07?-sl*3.4:sl<-.04?1.2-sl*18:0;r=sl<-.04?2:4;G.pow+=(rest>=0?42:sl>.07?17:26)*dt;if(sl>.2&&sayCd<=0&&G.v<-.4)say(pick(LINE.slip))}
   G.v+=(vt-G.v)*Math.min(1,r*dt);
   G.x+=(G.tx-G.x)*Math.min(1,5*dt);
   if(pushing&&sayCd<=0&&Math.random()<dt*.35)say(pick(LINE.push));
@@ -265,7 +327,7 @@ function lose(){const left=Math.max(1,Math.ceil(lv.L-G.top)),far=lv.L-left;
 const URL_='https://games.pskpro.com/khen-khrok/', PW=1080, PH=1350, SH=900;
 function snap(w=PW,h=SH){const g=G,won=g.mode==='win',s=g.s;
  const p=won?P(s,0).add(V(6.6,2.5,.4)):P(s+5.2,g.x*.3+3.4,2.9),l=P(s,g.x).add(V(0,won?1.25:1.15,won?.7:.5));
- R.setPixelRatio(1);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=48;cam.updateProjectionMatrix();cam.position.copy(p);cam.lookAt(l);sky.position.copy(p);
+ R.setPixelRatio(1);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=48;cam.updateProjectionMatrix();cam.position.copy(p);cam.lookAt(l);sky.position.copy(p);rainL.position.copy(p);
  R.render(scene,cam);shot=document.createElement('canvas');shot.width=w;shot.height=h;shot.getContext('2d').drawImage(R.domElement,0,0,w,h);
  size();pose(0);R.render(scene,cam);return shot}
 async function poster(r){await Promise.all(['600 40px Mitr','500 40px Mitr','400 40px Chonburi'].map(f=>document.fonts.load(f,'ครก Ab1'))).catch(()=>{});
@@ -325,13 +387,13 @@ function pose(dt){
  else{const back=(tall?7.6:7)+g.side*3.5;if(g.tired)k=9;p=P(g.s-back,g.x*.55,0);p.y=Math.max(p.y+3.1,at(H,g.s)+4.1-sl*back*.55);l=P(g.s+5.5,g.x*.35,1.1)}
  if(snapCam){cp.copy(p);cl.copy(l);snapCam=false}else{const f=1-Math.exp(-k*dt);cp.lerp(p,f);cl.lerp(l,f)}
  cam.position.copy(cp);g.shake=Math.max(0,g.shake-dt);if(g.shake)cam.position.add(V((Math.random()-.5)*g.shake,(Math.random()-.5)*g.shake,0));cam.lookAt(cl);
- sky.position.copy(cam.position);setDay(sel/LAST*.45+Math.min(1,g.s/lv.L)*.5);
- sun.target.position.copy(hero.position);sun.position.copy(hero.position).add(V(-26,44,8));
+ sky.position.copy(cam.position);tickSky(dt);
+ sun.target.position.copy(hero.position);sun.position.copy(hero.position).addScaledVector(lightDir,52);
  // HUD
  if(play||won||lost){$('dist').textContent=`${Math.min(lv.L,g.s|0)}/${lv.L} ม.`;$('time').textContent=fmt(g.time);const top=at(H,lv.L),d=$('dot');d.setAttribute('cx',g.s/lv.L*292+4);d.setAttribute('cy',46-at(H,g.s)/top*38-3);
   const f=$('fill');f.style.width=Math.max(6,g.pow)+'%';f.className=g.turbo>0?'turbo':g.pow<28||g.tired?'low':'';
   const near=rocks.some(r=>!r.hit&&r.s-g.s<40&&r.s>g.s);
-  $('tip').textContent=g.tired?'รัวนิ้วเร็ว! ครกกลิ้งแล้ว':near?'หินร่วง หลบ!':g.inRest>=0&&g.pow<95?'ปล่อยมือ พักเติมแรงในศาลา':g.turbo>0?'พลังยาดม เข็นฟรีไม่เปลืองแรง':g.pow<28&&g.hold?'แรงจะหมด ปล่อยพักก่อน':g.time<5?'กดค้างเพื่อเข็น เลื่อนนิ้วเพื่อหลบ':''}
+  $('tip').textContent=g.tired?'รัวนิ้วเร็ว! ครกกลิ้งแล้ว':near?'หินร่วง หลบ!':g.inRest>=0&&g.pow<95?'ปล่อยมือ พักเติมแรงในศาลา':g.down&&g.pow<95?'ทางลง ปล่อยมือได้ ครกกลิ้งเอง แรงขึ้นไว':g.turbo>0?'พลังยาดม เข็นฟรีไม่เปลืองแรง':g.pow<70&&Math.abs(at(S,g.s))<.05&&g.s>8?'ทางราบ ปล่อยมือพักได้ ครกไม่ไหล':g.pow<28&&g.hold?'แรงจะหมด ปล่อยพักก่อน':g.time<5?'กดค้างเพื่อเข็น เลื่อนนิ้วเพื่อหลบ':''}
  sayCd-=dt;if(sayT>0){sayT-=dt;tmp.set(man.position.x,2.75,1.6);hero.localToWorld(tmp);tmp.project(cam);const e=$('say'),w=e.offsetWidth/2;e.style.transform=`translate(${clamp((tmp.x+1)/2*innerWidth-w,8,innerWidth-w*2-8)}px,${(1-tmp.y)/2*innerHeight-46}px)`;if(sayT<=0)e.classList.remove('on')}
  if(grind)grind.gain.setTargetAtTime(play?Math.min(.9,Math.abs(g.v)*.16):0,AC.currentTime,.08)
 }
@@ -341,7 +403,7 @@ function size(){const w=innerWidth,h=innerHeight;R.setPixelRatio(dpr);R.setSize(
 let last=0,slow=0;function frame(t){if(!window.krokStop)requestAnimationFrame(frame);const raw=(t-last)/1000;last=t;const dt=clamp(raw,0,.05);
  if(raw>.03&&raw<.2){if(++slow>70&&dpr>1){dpr=Math.max(1,dpr-.4);slow=0;size()}}else slow=Math.max(0,slow-1);
  if(G.mode==='pause'){R.render(scene,cam);return}if(G.mode==='play')step(dt);pose(dt);if(G.mode!=='menu')music();R.render(scene,cam)}
-window.krok={G,LEVELS,snap,win,lose,step,pose,start,menu,draw:()=>R.render(scene,cam),pick:n=>{sel=n},get objs(){return objs},get rocks(){return rocks},get rests(){return rests},get slope(){return at(S,G.s)}};
+window.krok={sky:(t,w)=>{fakeT=t;fakeW=w;skyAt=0;wxText()},G,LEVELS,snap,win,lose,step,pose,start,menu,draw:()=>R.render(scene,cam),pick:n=>{sel=n},get objs(){return objs},get rocks(){return rocks},get rests(){return rests},get slope(){return at(S,G.s)}};
 const boot=d=>{if(d&&d.sel!=null)sel=clamp(d.sel|0,0,open);menu();if(d&&d.s>0){reset();Object.assign(G,{s:d.s,time:d.time,falls:d.falls,got:d.got||[],pow:100,mode:'pause'});objs.forEach(o=>{if(o.type==='ing'&&G.got.includes(o.i)){o.done=true;o.o.visible=false}});hudIng();show('paused');G.mode='play';pose(.01);G.mode='pause'}
  $('load').remove();requestAnimationFrame(t=>{last=t;frame(t)})};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({sel,...(G.mode==='play'||G.mode==='pause'?{s:G.s,time:G.time,falls:G.falls,got:G.got}:{})}));

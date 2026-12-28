@@ -35,9 +35,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #map{background:var(--paper);border-radius:14px;height:64px;padding:6px 10px;display:block;width:100%}
 #top button{pointer-events:auto;width:52px;min-height:64px;background:var(--paper);border-radius:14px;display:grid;place-items:center}
 #info{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px}
-#info b{background:var(--ink);color:#fff;font-weight:500;border-radius:99px;padding:3px 14px;font-variant-numeric:tabular-nums}
+#info b{background:var(--ink);color:#fff;font-weight:500;border-radius:99px;padding:3px 14px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #ing{display:flex;gap:4px;background:var(--paper);border-radius:99px;padding:3px 9px}
 #ing svg{width:27px;height:27px;opacity:.22;filter:grayscale(1);transition:transform .3s}
+@media(max-width:380px){#ing svg{width:23px;height:23px}#info b{padding:3px 10px}}
 #ing svg.on{opacity:1;filter:none;transform:scale(1.12)}
 #pow{width:100%;max-width:440px;text-align:center}
 #pow p{margin:0 0 6px;font-weight:500;color:#fff;text-shadow:0 1px 4px #1c2550,0 0 2px #1c2550;min-height:24px}
@@ -65,11 +66,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .scr{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:calc(var(--t) + 26px) 18px calc(var(--b) + 20px);overflow-y:auto}
 #menu{justify-content:space-between;pointer-events:none}
 #menu>*{pointer-events:auto}
-h1{font:400 clamp(40px,12.5vw,76px)/1.12 Chonburi,Mitr,serif;margin:0;text-align:center;color:var(--ink);text-shadow:0 2px 0 #fff6e2,0 0 26px #fff6e2}
+h1{font:400 clamp(34px,min(12.5vw,6.4vh),76px)/1.12 Chonburi,Mitr,serif;margin:0;text-align:center;color:var(--ink);text-shadow:0 2px 0 #fff6e2,0 0 26px #fff6e2}
+.night h1{color:#fff6e2;text-shadow:0 2px 0 #1c2550,0 0 22px #1c2550}
 #menu header{display:grid;justify-items:center}#menu header p{margin:8px 0 0;text-align:center;font-weight:500;background:var(--paper);border-radius:99px;padding:3px 16px}
 .card{width:100%;max-width:460px;background:var(--paper);border-radius:24px;padding:16px}
 .lh{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:0 10px;margin:0 2px 10px}
 .lh h2{grid-column:1/-1;font:400 27px/1.25 Chonburi,Mitr,serif;margin:0}.lh span{font-size:15px}
+.wx{background:#f1dfba;border-radius:14px;padding:7px 12px;margin-bottom:10px;font-size:14px;line-height:1.45}.wx span,.wx b,.wx small{display:block}.wx b{font-weight:600}.wx small{font-size:12px;color:#5e4d33}
 .lv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
 .lv button{background:#f1dfba;border-radius:14px;padding:5px 2px;font-size:19px;min-height:50px}
 .lv small{display:block;font-size:13px;line-height:1.1;font-weight:400}
@@ -104,11 +107,12 @@ dt{font-size:14px}dd{margin:0;font-size:25px;font-weight:600;line-height:1.2;fon
   <header><h1>เข็นครก<br>ขึ้นภูเขา</h1></header>
   <div class="card">
     <div class="lh"><h2 id="ln"></h2><span id="li"></span><span id="lb"></span></div>
+    <div class="wx"><span id="wn"></span><b id="wb"></b><small id="wc">พยากรณ์ MET Norway ขึ้นจริงเช็กอุทยานก่อน</small></div>
     <div class="lv" id="lv"></div>
     <button class="go" id="go">เข็นเลย</button>
-    <ul class="how">
+    <ul class="how" id="how">
       <li><b>กดค้าง</b> เพื่อเข็น <b>เลื่อนนิ้ว</b> เพื่อหลบ</li>
-      <li><b>ปล่อย</b> เพื่อพัก แต่ทางชันครกจะไหลลง</li>
+      <li><b>ปล่อย</b> เพื่อพัก ถ้าเป็นทางลงครกกลิ้งเอง</li>
       <li>แรงหมด ครกหลุดมือ ต้อง<b>รัวนิ้ว</b>เรียกแรง</li>
       <li>หลุดมือ<b>ครบ <span id="hl">3</span> ครั้ง</b> ครกหนีกลับบ้าน</li>
     </ul>
@@ -122,6 +126,7 @@ dt{font-size:14px}dd{margin:0;font-size:25px;font-weight:600;line-height:1.2;fon
   <button class="go" id="sgo">แชร์รูปนี้</button><div class="three"><button id="save">บันทึกรูป</button><button id="copy">คัดลอกลิงก์</button><button id="sx">กลับ</button></div></div></section>
 
 <script src="three.min.js"></script>
+<script src="sky.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
