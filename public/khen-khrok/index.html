@@ -48,6 +48,15 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #bar span{position:absolute;left:18px;top:50%;transform:translateY(-50%);font-size:14px;font-weight:600;color:var(--ink);background:var(--paper);border-radius:99px;padding:0 9px;line-height:20px}
 #life{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex;gap:1px;background:var(--paper);border-radius:99px;padding:1px 7px}
 #life svg{width:18px;height:18px;display:block}#life .x{opacity:.22}
+/* ปุ่มลอยบนมือถือ: ซ้ายเข็น ขวาเลื่อนซ้ายขวา */
+#pad{position:fixed;left:0;right:0;bottom:calc(var(--b) + 92px);padding:0 max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+#pad button{pointer-events:auto;touch-action:none;width:104px;height:104px;border-radius:50%;background:#1c255094;border:3px solid #fff6e2cc;color:#fff6e2;font-size:20px;display:grid;place-content:center;justify-items:center}
+#pad button.on{background:var(--gold);color:var(--ink);transform:scale(.94)}
+#pad button.sos{background:var(--red);color:#fff;border-color:#fff}
+#steer{pointer-events:auto;touch-action:none;width:156px;height:84px;border-radius:99px;background:#1c255094;border:3px solid #fff6e2cc;display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
+#steer i{display:grid;place-items:center;color:#fff6e2}#steer i+i{border-left:2px solid #fff6e266}
+#steer[data-d="-1"] i:first-child,#steer[data-d="1"] i:last-child{background:var(--gold);color:var(--ink)}
+@media(max-height:480px){#pad{bottom:calc(var(--b) + 24px)}}
 #say{position:fixed;left:0;top:0;background:#fff;border-radius:16px;padding:5px 14px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .18s}
 #say::after{content:"";position:absolute;left:50%;bottom:-8px;border:8px solid transparent;border-top-color:#fff;border-bottom:0;margin-left:-8px}
 #say.on{opacity:1}
@@ -59,6 +68,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     <div id="info"><b id="dist">0 ม.</b><div id="ing"></div><b id="time">0:00</b></div>
   </div>
   <div id="pow"><p id="tip"></p><div id="bar"><i id="fill"></i><span>แรง</span><div id="life" role="img"></div></div></div>
+</div>
+<div id="pad" hidden>
+  <button id="push" aria-label="กดค้างเพื่อเข็น"><svg width="34" height="30" viewBox="0 0 34 30" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15L17 4l12 11M5 27l12-11 12 11"/></svg><span id="pt">เข็น</span></button>
+  <div id="steer" role="group" aria-label="แตะค้างซ้ายหรือขวาเพื่อหลบ"><i><svg width="26" height="30" viewBox="0 0 26 30"><path d="M22 3v24L3 15z" fill="currentColor"/></svg></i><i><svg width="26" height="30" viewBox="0 0 26 30"><path d="M4 3v24l19-12z" fill="currentColor"/></svg></i></div>
 </div>
 <div id="say"></div>
 
@@ -112,14 +125,14 @@ dt{font-size:14px}dd{margin:0;font-size:25px;font-weight:600;line-height:1.2;fon
     <div class="lv" id="lv"></div>
     <button class="go" id="go">เข็นเลย</button>
     <ul class="how" id="how">
-      <li><b>กดค้าง</b> เพื่อเข็น <b>เลื่อนนิ้ว</b> เพื่อหลบ</li>
+      <li id="h1"><b>กดค้าง</b> เพื่อเข็น <b>เลื่อนนิ้ว</b> เพื่อหลบ</li>
       <li><b>ปล่อย</b> เพื่อพัก ถ้าเป็นทางลงครกกลิ้งเอง</li>
       <li>แรงหมด ครกหลุดมือ ต้อง<b>รัวนิ้ว</b>เรียกแรง</li>
       <li>หลุดมือ<b>ครบ <span id="hl">3</span> ครั้ง</b> ครกหนีกลับบ้าน</li>
     </ul>
   </div>
 </section>
-<section id="paused" class="scr veil" hidden><div class="card"><h2>พักแป๊บ</h2><p>ครกยังอยู่ที่เดิม ไม่ไหลหรอก</p><button class="go" id="resume">เข็นต่อ</button><div class="two"><button id="mute">ปิดเสียง</button><button id="quit">กลับหน้าแรก</button></div></div></section>
+<section id="paused" class="scr veil" hidden><div class="card"><h2>พักแป๊บ</h2><p>ครกยังอยู่ที่เดิม ไม่ไหลหรอก</p><button class="go" id="resume">เข็นต่อ</button><div class="two"><button id="mute">ปิดเสียง</button><button id="quit">กลับหน้าแรก</button><button id="ctl" style="grid-column:1/-1" hidden></button></div></div></section>
 <section id="end" class="scr" hidden><div class="card"><div id="stars"></div><h2 id="et" style="font:400 30px/1.25 Chonburi,Mitr,serif;margin:0;text-align:center;text-wrap:balance"></h2><p id="es" style="margin:2px 0 10px;text-align:center"></p>
   <dl><div><dt>เวลา</dt><dd id="e1"></dd></div><div><dt id="e2t"></dt><dd id="e2"></dd></div><div><dt>เครื่องส้มตำ</dt><dd id="e3"></dd></div></dl>
   <button class="go" id="next"></button><div class="two"><button class="sh" id="shr">แชร์ให้เพื่อนดู</button><button id="again">เข็นใหม่</button><button id="home">เลือกด่าน</button></div></div></section>

@@ -281,7 +281,7 @@ function reset(){Object.assign(G,{seen:{},s:0,x:0,tx:0,v:0,pow:100,hold:false,ti
 const hudIng=()=>[...$('ing').children].forEach((e,i)=>e.classList.toggle('on',G.got.includes(i)));
 const krokSvg='<svg viewBox="0 0 24 24"><path d="M3 4h18l-2 8c-1 3-3 4-3 6l2 3H6l2-3c0-2-2-3-3-6z" fill="#6d727c" stroke="#1c2550" stroke-width="1.500" stroke-linejoin="round"/></svg>';
 const hudLife=()=>{const n=lv.life-G.falls;$('life').setAttribute('aria-label',`ครกหลุดมือได้อีก ${n} ครั้ง`);$('life').innerHTML=Array.from({length:lv.life},(_,i)=>krokSvg.replace('<svg',i<n?'<svg':'<svg class="x"')).join('')};
-const show=id=>['menu','paused','end','share','hud'].forEach(k=>$(k).hidden=!(k===id||k==='hud'&&(id==='paused')));
+const show=id=>{['menu','paused','end','share','hud'].forEach(k=>$(k).hidden=!(k===id||k==='hud'&&(id==='paused')));padUI()};
 const fmt=t=>`${t/60|0}:${String(t%60|0).padStart(2,'0')}`;
 const wxOf={};
 // บรรทัดอากาศและช่วงเวลาน่าขึ้นในหน้าเลือกด่าน
@@ -304,20 +304,31 @@ const muteL=()=>$('mute').textContent=muted?'เปิดเสียง':'ป�
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();AC&&AC.suspend()}else AC&&AC.resume()});
 
 const keys={};let pid=null,px=0;
+// ปุ่มลอยบนมือถือ (ค่าเริ่มต้นของจอสัมผัส) สลับกลับเป็นนิ้วเดียวได้ในหน้าพัก
+const touchy=matchMedia('(pointer:coarse)').matches;let pad=touchy&&store.get('pad',true),steer=0;const own={push:null,steer:null};
+const turn=d=>{steer=d;$('steer').dataset.d=d},letGo=()=>{own.push=own.steer=null;G.hold=false;$('push').classList.remove('on');turn(0)};
+function padUI(){const on=pad&&G.mode==='play';if(!on&&!$('pad').hidden)letGo();$('pad').hidden=!on;$('ctl').hidden=!touchy;$('ctl').textContent=pad?'เปลี่ยนเป็นเล่นนิ้วเดียว':'เปลี่ยนเป็นปุ่มลอย';
+ $('h1').innerHTML=pad?'<b>ซ้าย</b> กดค้างเพื่อเข็น <b>ขวา</b> กดหลบซ้ายขวา':'<b>กดค้าง</b> เพื่อเข็น <b>เลื่อนนิ้ว</b> เพื่อหลบ'}
+$('ctl').onclick=()=>{pad=!pad;store.set('pad',pad);padUI()};
+{const side=e=>{const r=$('steer').getBoundingClientRect();turn(e.clientX<r.left+r.width/2?-1:1)},
+ bind=(id,down,off,move)=>{const o=$(id);o.addEventListener('pointerdown',e=>{if(G.mode!=='play')return;e.preventDefault();audio();if(own[id]!==null)return;own[id]=e.pointerId;try{o.setPointerCapture(e.pointerId)}catch{}down(e)});
+  if(move)o.addEventListener('pointermove',e=>{if(e.pointerId===own[id])move(e)});
+  for(const t of['pointerup','pointercancel','lostpointercapture'])o.addEventListener(t,e=>{if(e.pointerId===own[id]){own[id]=null;off()}});o.addEventListener('contextmenu',e=>e.preventDefault())};
+ bind('push',()=>{press();G.hold=true;$('push').classList.add('on')},()=>{G.hold=false;$('push').classList.remove('on')});bind('steer',side,()=>turn(0),side)}
 const press=()=>{if(G.tired){G.pow+=4.5;G.flash=.12;tone(260+G.pow*5,0,.07,.12,'square')}else if(!G.hold)sfx.hup()};
-$('c').addEventListener('pointerdown',e=>{if(G.mode!=='play')return;audio();press();if(pid!==null)return;pid=e.pointerId;px=e.clientX;G.hold=true;try{$('c').setPointerCapture(pid)}catch{}});
+$('c').addEventListener('pointerdown',e=>{if(G.mode!=='play'||pad&&e.pointerType==='touch')return;audio();press();if(pid!==null)return;pid=e.pointerId;px=e.clientX;G.hold=true;try{$('c').setPointerCapture(pid)}catch{}});
 $('c').addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;G.tx=clamp(G.tx+(e.clientX-px)/Math.min(innerWidth,560)*9,-2.8,2.8);px=e.clientX});
 const up=e=>{if(e.pointerId===pid){pid=null;G.hold=false}};for(const t of['pointerup','pointercancel','lostpointercapture'])$('c').addEventListener(t,up);
 $('c').addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(!$('share').hidden){if(e.key==='Escape')closeShare();return}if(e.key==='Escape'||e.key==='p')return G.mode==='pause'?$('resume').click():pause();if(G.mode!=='play'||e.repeat)return;keys[e.code]=1;if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();audio();press();G.hold=true}});
 addEventListener('keyup',e=>{keys[e.code]=0;if(['Space','ArrowUp','KeyW'].includes(e.code))G.hold=false});
-addEventListener('blur',()=>{G.hold=false;for(const k in keys)keys[k]=0});
+addEventListener('blur',()=>{letGo();for(const k in keys)keys[k]=0});
 
 // ตกหลุม: ครกสะดุด เสียจังหวะกับแรงนิดหน่อย ไม่เสียครก น้ำขังลึกกว่า
 function pitFall(o){const wet=wetNow()>=0;G.v*=wet?.15:.3;if(!G.tired)G.pow-=G.turbo>0?0:wet?11:8;G.dip=1;G.shake=calm?0:.22;tone(85,0,.2,.4,'sine',40);say(pick(LINE.pit),1.1);if(wet)splash(P(o.s,o.x,.2),18,'#b98f73',1.5,1.5);else for(let i=0;i<5;i++)smoke(P(o.s,o.x+(Math.random()-.5),.2),V((Math.random()-.5)*2,.8,.4),'#dfa47c',.4,.8,1)}
 function hurt(kb,cost){G.v=-kb;G.pow-=G.turbo>0?0:cost;G.shake=calm?0:.45;sfx.hit();say(pick(LINE.hit),1.1);if(wetNow()>=0)splash(P(G.s+1,G.x,.4),16,'#cfe2ee',1.5,1.3);else puff(P(G.s+1,G.x,.6),9,'#ffe2b8')}
 function step(dt){
- const sl=at(S,G.s),st=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);
+ const sl=at(S,G.s),st=clamp((keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0)+steer,-1,1);
  G.tx=clamp(G.tx+st*6*dt,-2.8,2.8);G.time+=dt;G.turbo=Math.max(0,G.turbo-dt);
  const rest=rests.findIndex(r=>Math.abs(r-G.s)<5);
  if(rest>=0&&rest!==G.inRest&&!G.tired){sfx.rest();say(pick(LINE.rest))}G.inRest=rest;
@@ -455,7 +466,7 @@ function pose(dt){
  if(play||won||lost){$('dist').textContent=`${Math.min(lv.L,g.s|0)}/${lv.L} ม.`;$('time').textContent=fmt(g.time);const top=at(H,lv.L),d=$('dot');d.setAttribute('cx',g.s/lv.L*292+4);d.setAttribute('cy',46-at(H,g.s)/top*38-3);
   const f=$('fill');f.style.width=Math.max(6,g.pow)+'%';f.className=g.turbo>0?'turbo':g.pow<28||g.tired?'low':'';
   const near=rocks.some(r=>!r.hit&&r.s-g.s<40&&r.s>g.s);
-  $('tip').textContent=g.tired?'รัวนิ้วเร็ว! ครกกลิ้งแล้ว':near?TH.N[THINGS[sel][2]][0]+'กลิ้งมา หลบ!':g.inRest>=0&&g.pow<95?'ปล่อยมือ พักเติมแรงในศาลา':g.down&&g.pow<95?'ทางลง ปล่อยมือได้ ครกกลิ้งเอง แรงขึ้นไว':g.turbo>0?'พลังยาดม เข็นฟรีไม่เปลืองแรง':g.pow<70&&Math.abs(at(S,g.s))<.05&&g.s>8?'ทางราบ ปล่อยมือพักได้ ครกไม่ไหล':g.pow<28&&g.hold?'แรงจะหมด ปล่อยพักก่อน':g.time<5?'กดค้างเพื่อเข็น เลื่อนนิ้วเพื่อหลบ':''}
+  $('tip').textContent=g.tired?'รัวนิ้วเร็ว! ครกกลิ้งแล้ว':near?TH.N[THINGS[sel][2]][0]+'กลิ้งมา หลบ!':g.inRest>=0&&g.pow<95?'ปล่อยมือ พักเติมแรงในศาลา':g.down&&g.pow<95?'ทางลง ปล่อยมือได้ ครกกลิ้งเอง แรงขึ้นไว':g.turbo>0?'พลังยาดม เข็นฟรีไม่เปลืองแรง':g.pow<70&&Math.abs(at(S,g.s))<.05&&g.s>8?'ทางราบ ปล่อยมือพักได้ ครกไม่ไหล':g.pow<28&&g.hold?'แรงจะหมด ปล่อยพักก่อน':g.time<5?(pad?'กดซ้ายค้างเพื่อเข็น กดขวาเพื่อหลบ':'กดค้างเพื่อเข็น เลื่อนนิ้วเพื่อหลบ'):'';if(pad){$('push').classList.toggle('sos',g.tired);$('pt').textContent=g.tired?'รัว!':'เข็น'}}
  sayCd-=dt;if(sayT>0){sayT-=dt;tmp.set(man.position.x,2.75,1.6);hero.localToWorld(tmp);tmp.project(cam);const e=$('say'),w=e.offsetWidth/2;e.style.transform=`translate(${clamp((tmp.x+1)/2*innerWidth-w,8,innerWidth-w*2-8)}px,${(1-tmp.y)/2*innerHeight-46}px)`;if(sayT<=0)e.classList.remove('on')}
  if(grind)grind.gain.setTargetAtTime(play?Math.min(.9,Math.abs(g.v)*.16):0,AC.currentTime,.08)
 }
