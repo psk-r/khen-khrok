@@ -21,7 +21,7 @@ function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t
    buf [ทุกกี่ชิ้นเป็นควาย, เศษ]  bufV ความเร็วควาย  rice ทุกกี่ชิ้นเป็นข้าวเหนียว  life ครกหลุดมือได้กี่ครั้ง  par เวลาดาว */
 const LEN=200, BASE=[.17,.26], REAL=.07;
 const LEVELS=[
- {name:'ภูกระดึง',pit:4,at:'เลย',pos:[16.87,101.78],face:315,alt:1316,gap:60,rock:0,step:11,buf:[6,5],bufV:0.45,rice:5,life:5,par:75,grade:18,seed:11,
+ {name:'ภูกระดึง',pit:4,at:'เลย',pos:[16.87,101.78],face:315,alt:1316,gap:60,rock:0,step:11,buf:[3,0],bufV:0.45,rice:5,life:5,par:75,grade:18,seed:11,
   way:[[1,1.1],[.3,0],[.4,.8],[.2,0],[.7,.9],[.25,0],[.4,.8],[.3,.6],[.25,0],[1.3,1.35]]},
  {name:'ภูชี้ฟ้า',pit:4,at:'เชียงราย',pos:[19.85,100.45],face:90,alt:1442,gap:60,rock:0,step:9,buf:[6,5],bufV:0.45,rice:5,life:3,par:75,grade:16,seed:18,
   way:[[4,1],[1,0],[3,1.1],[.8,0],[2,1.2]]},
@@ -51,6 +51,8 @@ const LEVELS=[
   way:[[1,-.5],[2.6,1.2],[1,-.6],[2.4,1.4],[1,-.6],[2,1.2]]},
  {name:'ดอยอินทนนท์',pit:3,at:'เชียงใหม่',pos:[18.59,98.49],face:290,alt:2565,gap:60,rock:4,step:7,buf:[3,0],bufV:0.7,rice:5,life:3,par:110,grade:5.9,seed:109,
   way:[[2.6,.6],[.9,-.5],[1.8,1.2],[.8,-.5],[2.1,1.25],[1.9,1.65],[.5,.4]]}];
+// ของขึ้นชื่อประจำดอยที่เป็นอุปสรรค: [ตัดหน้า (คั่นด้วยเว้นวรรค = สลับกัน), ขวางทาง, กลิ้งลงมา] รูปร่างอยู่ใน things.js
+const THINGS=[['buffalo deer','luggage',''],['goat','pointRock',''],['mist','geyser',''],['songthaew','kaepmu',''],['cabbageTruck','berryCrate','cabbage'],['horse','bunker','barrel'],['elephant','lionRock','stone'],['frog','palm','salt'],['porter','bags','pack'],['sage','gear','gourd'],['star','flowers','pinecone'],['goral','limestone','limeBall'],['butterfly','fangSpring','orange'],['serow','rhodo','stone'],['trout','summit','berry']];
 const LAST=LEVELS.length-1;
 const GR=LEVELS.map(l=>Math.log(l.grade)),G0=Math.min(...GR),G1=Math.max(...GR);
 LEVELS.forEach((l,i)=>{l.L=LEN;l.slope=lerp(...BASE,i/LAST)+REAL*(GR[i]-G0)/(G1-G0);l.peak=l.name.startsWith('กิ่ว')?l.name:'ยอด'+l.name});
@@ -136,7 +138,7 @@ function tickSky(dt){if((skyAt-=dt)<=0){skyAt=15;const w=fakeW??K.now(wxOf[sel],
  hemi.intensity=hemi.userData.i+(flash>.38||flash>.12&&flash<.22?1.6:0);lamp.intensity=lamp.userData.i;lamp.position.copy(hero.localToWorld(V(.9,2.9,-1.2)));
  if(rainL.visible){rainU.t.value=(rainU.t.value+dt*(calm?9:lerp(17,27,rainU.k.value)))%41600;
   if(spl.visible){for(let i=0;i<spl.count;i++){const o=splA[i];o.e+=dt;if(o.e>.35||!o.r){o.e=o.r?0:o.e;o.r=.12+Math.random()*.14;o.s=clamp(G.s-3+Math.pow(Math.random(),1.6)*24,0,lv.L);o.p.copy(P(o.s,(Math.random()-.5)*7.6,.06))}splT.makeRotationX(Math.atan2(P(o.s+.5,0).y-P(o.s-.5,0).y,1)).scale(splV.setScalar(o.r*(.2+Math.min(1,o.e/.35)))).setPosition(o.p);spl.setMatrixAt(i,splT)}spl.instanceMatrix.needsUpdate=true}}
- if(amb){let buf=null;if(G.mode==='play')for(const o of objs)if(o.type==='buf'&&!o.done&&o.s>G.s-1&&o.s<G.s+32&&(!buf||o.s-G.s<buf.d))buf={d:Math.max(0,o.s-G.s),x:o.x-G.x};
+ if(amb){let buf=null;if(G.mode==='play')for(const o of objs)if(o.type==='buf'&&!o.done&&o.s>G.s-1&&o.s<G.s+32&&(!buf||o.s-G.s<buf.d))buf={d:Math.max(0,o.s-G.s),x:o.x-G.x,cue:TH.N[o.k][2]};
   amb.tick(dt,{on:G.mode!=='pause',rain:W.rain,fog:W.fog,thunder:W.thunder,sun:sunH,up:G.s/lv.L,buf})}}
 
 /* ---------- ตัวละคร ---------- */
@@ -182,6 +184,7 @@ function halo(g,c){const r=new T.Mesh(new T.TorusGeometry(.78,.045,5,24),new T.M
 function rice(){const g=new T.Group();mesh(cyl(.38,.32,.55,9),M('#d9a552'),0,0,0,g);mesh(cyl(.42,.42,.12,9),M('#a8712c'),0,.08,0,g);mesh(cyl(.34,.4,.22,9),M('#c98f3e'),0,.36,0,g);halo(g,'#fff');return g}
 function yadom(){const g=new T.Group();mesh(cyl(.2,.2,.6,10),M('#2fbf8a',{emissive:'#1d8a62',emissiveIntensity:.4}),0,-.12,0,g);mesh(cyl(.13,.19,.35,10),M('#fff'),0,.35,0,g);halo(g,'#52d6a4');return g}
 const stoneG=(()=>{const g=ico(1,1),p=g.attributes.position,q=(x,y,z)=>1+.16*Math.sin(x*5+y*7+z*3);for(let i=0;i<p.count;i++){const k=q(p.getX(i),p.getY(i),p.getZ(i));p.setXYZ(i,p.getX(i)*k,p.getY(i)*k,p.getZ(i)*k)}g.computeVertexNormals();return g})();
+const TH=window.KrokThings(T,{M,mesh,box,cyl,ico,sign});
 const stoneM=M('#8a7468'),fallM=M('#a4452a');
 
 function build(n){
@@ -218,10 +221,11 @@ function build(n){
  // ของบนทาง
  const free=s=>!rests.some(r=>Math.abs(r-s)<9)&&s>22&&s<L-16,put=(type,o,s,x,y,e={})=>{place(o,s,x,y);world.add(o);objs.push({type,o,s,x,y,...e})};
  const used=[];ING.forEach((_,i)=>{let s=Math.round(L*(i+.75)/5.6);while(!free(s))s++;used.push(s);put('ing',ingObj(i),s,(q()<.5?-1:1)*(1+q()*1.6),1.1,{i})});
+ const th=[THINGS[sel][0].split(' '),THINGS[sel][1]];let ci=0,owe=0; // owe = ตัวตัดหน้าที่ยังไม่ได้วางเพราะจุดนั้นชันไป เลื่อนไปจุดถัดไป
  let k=0;for(let s=26;s<L-16;s+=lv.step+q()*7){if(!free(s)||used.some(u=>Math.abs(u-s)<5))continue;k++;const x=(q()-.5)*5;
   if(k%lv.rice===2)put('rice',rice(),s,x,1);else if(k%9===4)put('yadom',yadom(),s,x,1);
-  else if(k%lv.buf[0]===lv.buf[1]&&lv.slope*way(s)<.35)put('buf',buffalo(),s,0,0,{ph:q()*6});
-  else{const o=mesh(stoneG,stoneM);o.scale.set(1.05,.85,.9);put('stone',o,s,x,.4)}}
+  else if((owe+=k%lv.buf[0]===lv.buf[1])&&lv.slope*way(s)<.35&&(owe=0,1)){const c=th[0][ci++%th[0].length];put('buf',c==='buffalo'?buffalo():TH.make(c),s,0,0,{ph:q()*6,k:c})}
+  else{const o=TH.make(th[1]);put('stone',o,s,x,0,{k:th[1]});o.rotation.y+=(q()-.5)*.5}}
  // หลุมบ่อ: วางหลังสุด ห่างของชิ้นอื่นอย่างน้อย 3.5 ม. และไม่อยู่บนช่วงชันมาก
  {const n=lv.pit,hold=Array.from({length:Math.floor((L-44)/2)},(_,i)=>26+i*2).filter(s=>free(s)&&lv.slope*way(s)<.35&&!objs.some(o=>Math.abs(o.s-s)<3.5));
   for(let i=0;i<n&&hold.length;i++){const w=26+(L-44)*(i+.2+q()*.6)/n,s=hold.reduce((a,b)=>Math.abs(b-w)<Math.abs(a-w)?b:a);if(objs.some(o=>o.type==='pit'&&Math.abs(o.s-s)<7))continue;put('pit',pitObj(q),s,(q()-.5)*4.6,.1)}}
@@ -273,7 +277,7 @@ function pitObj(q){const g=new T.Group(),n=11,k=Array.from({length:n},()=>.85+q(
  disc(1.12,.0,pitRim);disc(.92,.02,pitIn);disc(.58,.04,pitDeep);const w=disc(.86,.06,pitWater);w.visible=false;g.userData.w=w;
  for(let i=0;i<n;i+=2){const a=i/n*6.283,c=mesh(ico(.16+q()*.1),pitRim,Math.cos(a)*1.3*k[i],.03,-Math.sin(a)*1.05*k[i],g);c.scale.y=.6}return g}
 const LINE={pit:['ตกหลุม!','ใครขุดไว้วะ','ถนนพังอีกแล้ว','โครงเครง ๆ'],push:['ฮึบ!','เอ้า ฮุยเลฮุย!','ใครใช้ให้เข็นวะ','หลังจะหัก','อีกนิดเดียว…มั้ง','ไม่น่ารับปากเลย','หนักกว่าหนี้อีก'],tired:['ไม่ไหวแล้วโว้ย!','ครกกูววว!','กลับมาก่อนนน!'],hit:['โอ๊ย!','เจ็บนะเว้ย!','มองทางหน่อย!'],rest:['ค่อยยังชั่ว','ขอพักแป๊บ','ลมเย็นดีแท้'],slip:['ไหลแล้ว ๆ','เข็นต่อเร็ว!'],down:['ทางลง สบายละ','ไปเองเลยลูก','ได้พักแขนแล้ว']};
-function reset(){Object.assign(G,{s:0,x:0,tx:0,v:0,pow:100,hold:false,tired:false,turbo:0,time:0,falls:0,got:[],side:0,face:0,shake:0,rockT:6,inRest:-1,winT:0,top:0,down:false});rocks.forEach(r=>world.remove(r.o));rocks=[];objs.forEach(o=>{o.done=false;o.o.visible=true});krok.rotation.set(0,0,0);krokSpin.position.set(0,RAD,0);man.position.set(0,0,0);hudIng();hudLife()}
+function reset(){Object.assign(G,{seen:{},s:0,x:0,tx:0,v:0,pow:100,hold:false,tired:false,turbo:0,time:0,falls:0,got:[],side:0,face:0,shake:0,rockT:6,inRest:-1,winT:0,top:0,down:false});rocks.forEach(r=>world.remove(r.o));rocks=[];objs.forEach(o=>{o.done=false;o.o.visible=true});krok.rotation.set(0,0,0);krokSpin.position.set(0,RAD,0);man.position.set(0,0,0);hudIng();hudLife()}
 const hudIng=()=>[...$('ing').children].forEach((e,i)=>e.classList.toggle('on',G.got.includes(i)));
 const krokSvg='<svg viewBox="0 0 24 24"><path d="M3 4h18l-2 8c-1 3-3 4-3 6l2 3H6l2-3c0-2-2-3-3-6z" fill="#6d727c" stroke="#1c2550" stroke-width="1.500" stroke-linejoin="round"/></svg>';
 const hudLife=()=>{const n=lv.life-G.falls;$('life').setAttribute('aria-label',`ครกหลุดมือได้อีก ${n} ครั้ง`);$('life').innerHTML=Array.from({length:lv.life},(_,i)=>krokSvg.replace('<svg',i<n?'<svg':'<svg class="x"')).join('')};
@@ -334,13 +338,13 @@ function step(dt){
  G.pow=clamp(G.pow,0,100);G.s=Math.max(0,G.s+G.v*dt);G.top=Math.max(G.top,G.s);if(G.s===0&&G.v<0)G.v=0;
  // ชนของ
  for(const o of objs){if(o.done)continue;if(o.type==='buf'){o.ox=o.x;o.x=Math.sin(G.time*lv.bufV+o.ph)*2.4}
-  const ds=o.s-G.s,dx=Math.abs(o.x-G.x);if(Math.abs(ds)>3)continue;
-  if(o.type==='stone'||o.type==='buf'){if(ds>-.6&&ds<1.75&&dx<(o.type==='buf'?1.95:1.7)&&G.v>.05){G.s=Math.min(G.s,o.s-1.75>0&&ds>.8?o.s-1.75:G.s);hurt(3.2,9);if(o.type==='buf')sfx.moo()}}
+  const ds=o.s-G.s,dx=Math.abs(o.x-G.x);if(o.k&&ds>0&&ds<16&&!G.seen[o.k]&&sayT<=0){G.seen[o.k]=1;say((o.type==='buf'?'ระวัง':'หลบ')+TH.N[o.k][0]+'!',1.6)}if(Math.abs(ds)>3)continue;
+  if(o.type==='stone'||o.type==='buf'){if(ds>-.6&&ds<1.75&&dx<(o.type==='buf'?1.95:1.7)&&G.v>.05){G.s=Math.min(G.s,o.s-1.75>0&&ds>.8?o.s-1.75:G.s);hurt(3.2,9);if(o.type==='buf'){const[a,b,d]=TH.N[o.k][3];tone(a,.05,d,.18,'sawtooth',b)}if(Math.random()<.6)say(o.k==='porter'?'ขอโทษครับพี่!':'ชน'+TH.N[o.k][0]+'!',1.2)}}
   else if(o.type==='pit'){if(!o.in&&Math.abs(ds)<.9&&dx<1.25&&Math.abs(G.v)>.2){o.in=true;pitFall(o)}else if(o.in&&Math.abs(ds)>1.9)o.in=false}
   else if(Math.abs(ds)<1.5&&dx<1.55&&!G.tired){o.done=true;o.o.visible=false;sfx.get();puff(P(o.s,o.x,1.2),10,'#ffd75e');
    if(o.type==='ing'){G.got.push(o.i);hudIng();say('ได้'+ING[o.i][0]+'!')}else if(o.type==='rice'){G.pow=Math.min(100,G.pow+40);say('ข้าวเหนียว แรงมา!')}else{G.turbo=5;say('ยาดม…ซู้ดดด!')}}}
  // หินร่วง
- if(lv.rock){G.rockT-=dt;if(G.rockT<=0&&G.s<lv.L-60&&G.s>12){G.rockT=lv.rock*(.7+Math.random()*.6);const o=mesh(stoneG,fallM);o.scale.setScalar(.85);world.add(o);rocks.push({o,s:G.s+58,x:clamp(G.x+(Math.random()-.5)*3,-2.7,2.7),v:6+lv.slope*9})}}
+ if(lv.rock){G.rockT-=dt;if(G.rockT<=0&&G.s<lv.L-60&&G.s>12){G.rockT=lv.rock*(.7+Math.random()*.6);const rk=THINGS[sel][2],o=rk==='stone'?mesh(stoneG,fallM):TH.make(rk);if(rk==='stone')o.scale.setScalar(.85);world.add(o);rocks.push({o,s:G.s+58,x:clamp(G.x+(Math.random()-.5)*3,-2.7,2.7),v:6+lv.slope*9})}}
  for(const r of rocks){r.s-=r.v*dt;const ds=r.s-G.s;if(!r.hit&&Math.abs(ds)<1.5&&Math.abs(r.x-G.x)<1.6){r.hit=true;r.vx=r.x>G.x?5:-5;if(!G.tired)hurt(5,16)}if(r.hit)r.x+=r.vx*dt;if(ds<-14){r.dead=true;world.remove(r.o)}}
  rocks=rocks.filter(r=>!r.dead);
  if(G.s>=lv.L){win()}
@@ -436,7 +440,7 @@ function pose(dt){
  for(const d of mist)if(d.t>0){d.t-=dt;const u=Math.max(0,d.t/d.d);d.m.position.addScaledVector(d.v,dt);d.v.multiplyScalar(1-1.2*dt);d.m.scale.setScalar(d.s*(.6+(1-u)*2));d.m.material.opacity=d.o*u;if(d.t<=0)d.m.visible=false}
  for(const d of spray)if(d.t>0){d.t-=dt;d.v.y-=9*dt;d.m.position.addScaledVector(d.v,dt);d.m.scale.setScalar(d.s*Math.max(.01,Math.min(1,d.t*4)));if(d.t<=0)d.m.visible=false}
  for(const d of dust)if(d.t>0){d.t-=dt;d.v.y-=5*dt;d.m.position.addScaledVector(d.v,dt);d.m.scale.setScalar(Math.max(.01,d.t*1.8));if(d.t<=0)d.m.visible=false}
- for(const o of objs){if(o.done||Math.abs(o.s-g.s)>120)continue;if(o.type==='buf'){place(o.o,o.s,o.x);o.o.rotation.x=0;const dir=Math.cos(g.time*lv.bufV+o.ph)>0;o.o.rotation.y+=dir?0:Math.PI;o.o.userData.legs.forEach((l,i)=>l.rotation.z=Math.sin(clock*4+(i%3?0:3))*.3);o.o.userData.h.rotation.z=Math.sin(clock*1.6)*.1}else if(o.type==='pit')o.o.userData.w.visible=rainL.visible;else if(o.type!=='stone'){o.o.position.y=at(H,o.s)+o.y+Math.sin(clock*3+o.s)*.14;o.o.rotation.set(0,clock*1.6,0)}}
+ for(const o of objs){if(o.done||Math.abs(o.s-g.s)>120)continue;if(o.type==='buf'){place(o.o,o.s,o.x);o.o.rotation.x=0;const dir=Math.cos(g.time*lv.bufV+o.ph)>0;o.o.rotation.y+=dir?0:Math.PI;if(o.k!=='buffalo')TH.move(o.k,o.o,clock,o.ph);else{o.o.userData.legs.forEach((l,i)=>l.rotation.z=Math.sin(clock*4+(i%3?0:3))*.3);o.o.userData.h.rotation.z=Math.sin(clock*1.6)*.1}}else if(o.type==='pit')o.o.userData.w.visible=rainL.visible;else if(o.type==='stone')TH.steam(o.o,clock);else{o.o.position.y=at(H,o.s)+o.y+Math.sin(clock*3+o.s)*.14;o.o.rotation.set(0,clock*1.6,0)}}
  for(const r of rocks){r.o.position.copy(P(r.s,r.x,.8+Math.abs(Math.sin(r.s*.55))*.7));r.o.rotation.x=r.s*1.1;if(Math.random()<dt*7)wetNow()>=0?splash(P(r.s,r.x,.2),4,'#b9cbd6',1.2,1.2):puff(P(r.s,r.x,.2))}
  // กล้อง
  const sl=at(S,g.s+2),tall=innerWidth<innerHeight;let p,l,k=calm?20:5;
@@ -451,7 +455,7 @@ function pose(dt){
  if(play||won||lost){$('dist').textContent=`${Math.min(lv.L,g.s|0)}/${lv.L} ม.`;$('time').textContent=fmt(g.time);const top=at(H,lv.L),d=$('dot');d.setAttribute('cx',g.s/lv.L*292+4);d.setAttribute('cy',46-at(H,g.s)/top*38-3);
   const f=$('fill');f.style.width=Math.max(6,g.pow)+'%';f.className=g.turbo>0?'turbo':g.pow<28||g.tired?'low':'';
   const near=rocks.some(r=>!r.hit&&r.s-g.s<40&&r.s>g.s);
-  $('tip').textContent=g.tired?'รัวนิ้วเร็ว! ครกกลิ้งแล้ว':near?'หินร่วง หลบ!':g.inRest>=0&&g.pow<95?'ปล่อยมือ พักเติมแรงในศาลา':g.down&&g.pow<95?'ทางลง ปล่อยมือได้ ครกกลิ้งเอง แรงขึ้นไว':g.turbo>0?'พลังยาดม เข็นฟรีไม่เปลืองแรง':g.pow<70&&Math.abs(at(S,g.s))<.05&&g.s>8?'ทางราบ ปล่อยมือพักได้ ครกไม่ไหล':g.pow<28&&g.hold?'แรงจะหมด ปล่อยพักก่อน':g.time<5?'กดค้างเพื่อเข็น เลื่อนนิ้วเพื่อหลบ':''}
+  $('tip').textContent=g.tired?'รัวนิ้วเร็ว! ครกกลิ้งแล้ว':near?TH.N[THINGS[sel][2]][0]+'กลิ้งมา หลบ!':g.inRest>=0&&g.pow<95?'ปล่อยมือ พักเติมแรงในศาลา':g.down&&g.pow<95?'ทางลง ปล่อยมือได้ ครกกลิ้งเอง แรงขึ้นไว':g.turbo>0?'พลังยาดม เข็นฟรีไม่เปลืองแรง':g.pow<70&&Math.abs(at(S,g.s))<.05&&g.s>8?'ทางราบ ปล่อยมือพักได้ ครกไม่ไหล':g.pow<28&&g.hold?'แรงจะหมด ปล่อยพักก่อน':g.time<5?'กดค้างเพื่อเข็น เลื่อนนิ้วเพื่อหลบ':''}
  sayCd-=dt;if(sayT>0){sayT-=dt;tmp.set(man.position.x,2.75,1.6);hero.localToWorld(tmp);tmp.project(cam);const e=$('say'),w=e.offsetWidth/2;e.style.transform=`translate(${clamp((tmp.x+1)/2*innerWidth-w,8,innerWidth-w*2-8)}px,${(1-tmp.y)/2*innerHeight-46}px)`;if(sayT<=0)e.classList.remove('on')}
  if(grind)grind.gain.setTargetAtTime(play?Math.min(.9,Math.abs(g.v)*.16):0,AC.currentTime,.08)
 }
@@ -461,7 +465,7 @@ function size(){const w=innerWidth,h=innerHeight;R.setPixelRatio(dpr);R.setSize(
 let last=0,slow=0;function frame(t){if(!window.krokStop)requestAnimationFrame(frame);const raw=(t-last)/1000;last=t;const dt=clamp(raw,0,.05);
  if(raw>.03&&raw<.2){if(++slow>70&&dpr>1){dpr=Math.max(1,dpr-.4);slow=0;size()}}else slow=Math.max(0,slow-1);
  if(G.mode==='pause'){R.render(scene,cam);return}if(G.mode==='play')step(dt);pose(dt);if(G.mode!=='menu')music();R.render(scene,cam)}
-window.krok={sky:(t,w)=>{fakeT=t;fakeW=w;skyAt=0;wxText()},G,LEVELS,snap,win,lose,step,pose,start,menu,draw:()=>R.render(scene,cam),pick:n=>{sel=n},get objs(){return objs},get rocks(){return rocks},get rests(){return rests},get slope(){return at(S,G.s)}};
+window.krok={TH,THINGS,sky:(t,w)=>{fakeT=t;fakeW=w;skyAt=0;wxText()},G,LEVELS,snap,win,lose,step,pose,start,menu,draw:()=>R.render(scene,cam),pick:n=>{sel=n},get objs(){return objs},get rocks(){return rocks},get rests(){return rests},get slope(){return at(S,G.s)}};
 const boot=d=>{if(d&&d.sel!=null)sel=clamp(d.sel|0,0,open);menu();if(d&&d.s>0){reset();Object.assign(G,{s:d.s,time:d.time,falls:d.falls,got:d.got||[],pow:100,mode:'pause'});objs.forEach(o=>{if(o.type==='ing'&&G.got.includes(o.i)){o.done=true;o.o.visible=false}});hudIng();show('paused');G.mode='play';pose(.01);G.mode='pause'}
  $('load').remove();requestAnimationFrame(t=>{last=t;frame(t)})};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({sel,...(G.mode==='play'||G.mode==='pause'?{s:G.s,time:G.time,falls:G.falls,got:G.got}:{})}));

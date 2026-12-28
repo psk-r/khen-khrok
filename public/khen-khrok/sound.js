@@ -34,6 +34,17 @@ window.KrokSound = (A, out, noise) => {
   const patter = g => note(1500 + R() * 2500, 700, 0, .03, g, { pan: side(), dest: bus, a: .002 });
   const clonk = (g, p) => { const f = 610 + R() * 30; note(f, f, 0, .28, g, { type: 'triangle', pan: p, dest: bus, a: .003 }); note(f * 1.51, f * 1.5, 0, .16, g * .6, { pan: p, dest: bus, a: .003 }); note(f * 2.7, f * 2.7, 0, .06, g * .35, { pan: p, dest: bus, a: .002 }); };
 
+  // เสียงเตือนของอุปสรรคที่เดินตัดหน้า
+  function cue(k, g, pan) {
+    const o = { pan, dest: bus };
+    if (k === 'engine') note(72 + R() * 8, 66, 0, .2, g * .8, { ...o, type: 'sawtooth', a: .03 });
+    else if (k === 'thump') note(78, 38, 0, .3, g * 2, o);
+    else if (k === 'step') for (let i = 0; i < 2; i++) note(190, 90, i * .13, .07, g * 1.2, { ...o, type: 'triangle', a: .003 });
+    else if (k === 'croak') for (let i = 0; i < 4; i++) note(230, 170, i * .05, .045, g, { ...o, type: 'square', a: .004 });
+    else if (k === 'air') note(1250 + R() * 500, 1700, 0, .35, g * .45, { ...o, a: .1 });
+    else if (k === 'splash') note(420 + R() * 200, 1100, 0, .1, g, o);
+    else clonk(g, pan);
+  }
   // ฟ้าร้อง d = 0 ใกล้ (เปรี้ยงแล้วครืน) ถึง 1 ไกล (มาช้าและทุ้ม)
   function thunder(d = R()) {
     const w = A.currentTime + .12 + d * 2.4, n = 3.2 + d * 2, g = gain(0, bus), f = filt('lowpass', 1800 - d * 1500, .5, g), pk = .6 - d * .3; noise.connect(f);
@@ -62,7 +73,7 @@ window.KrokSound = (A, out, noise) => {
     set(cic.gain, .5 * ramp(22, 36, h) * dry * (.35 + .65 * Math.max(0, Math.sin(clock * .45))), .7);
     const night = 1 - ramp(-10, -2, h);
     if (hit(2.6 * night * dry)) cricket(); if (hit(.07 * night * dry)) owl();
-    if (s.buf && (bell -= dt) <= 0) { const n = 1 - s.buf.d / 34; clonk(.05 + .2 * n * n, cl(s.buf.x / 4, -.8, .8)); bell = .42 + R() * .5; }
+    if (s.buf && (bell -= dt) <= 0) { const n = 1 - s.buf.d / 34; cue(s.buf.cue, .05 + .2 * n * n, cl(s.buf.x / 4, -.8, .8)); bell = s.buf.cue === 'engine' ? .16 : .42 + R() * .5; }
   }
   return { tick, thunder, bird, cricket, owl };
 };
