@@ -151,16 +151,17 @@ const krokSpin=new T.Group(), krok=new T.Group();hero.add(krokSpin);krokSpin.add
  for(const a of[0,Math.PI]){const e=mesh(box(.42,.3,.36),m,-.35,Math.cos(a)*1.02,Math.sin(a)*1.02,krok)}
 }
 const man=new T.Group();hero.add(man);
-const skin=M('#b5713f'),shirt=M('#27457f'),pants=M('#22283f'),straw=M('#e3bd6a'),checkT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#d92b2b';x.fillRect(0,0,64,64);x.fillStyle='#fff3dc';for(let i=0;i<4;i++)for(let j=0;j<4;j++)if((i+j)%2)x.fillRect(i*16,j*16,16,16);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(4,1);return t})();
+const skin=M('#b5713f'),fore=M('#b5713f'),shin=M('#b5713f'),shoe=M('#3a2a20'),shirt=M('#27457f'),pants=M('#22283f'),straw=M('#e3bd6a'),checkT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#d92b2b';x.fillRect(0,0,64,64);x.fillStyle='#fff3dc';for(let i=0;i<4;i++)for(let j=0;j<4;j++)if((i+j)%2)x.fillRect(i*16,j*16,16,16);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(4,1);return t})();
 const limb=(m,r1,r2,l,x,y,z,p)=>{const g=cyl(r1,r2,l,7);g.translate(0,-l/2,0);return mesh(g,m,x,y,z,p)};
 const torso=new T.Group();torso.position.y=.88;man.add(torso);
-mesh(cyl(.33,.25,.72,8),shirt,0,.42,0,torso);mesh(cyl(.29,.3,.2,8),new T.MeshStandardMaterial({map:checkT,roughness:1}),0,.06,0,torso);mesh(box(.12,.42,.05),new T.MeshStandardMaterial({map:checkT}),.2,-.12,.26,torso);
+mesh(cyl(.33,.25,.72,8),shirt,0,.42,0,torso);const sash=[mesh(cyl(.29,.3,.2,8),new T.MeshStandardMaterial({map:checkT,roughness:1}),0,.06,0,torso),mesh(box(.12,.42,.05),new T.MeshStandardMaterial({map:checkT}),.2,-.12,.26,torso)];
 const head=new T.Group();head.position.set(0,.95,0);torso.add(head);
-mesh(ico(.24,1),skin,0,.05,0,head);mesh(cyl(.05,.6,.3,12),straw,0,.27,0,head);mesh(cyl(.6,.57,.04,12),M('#b98f42'),0,.115,0,head);
+mesh(ico(.24,1),skin,0,.05,0,head);const ngob=[mesh(cyl(.05,.6,.3,12),straw,0,.27,0,head),mesh(cyl(.6,.57,.04,12),M('#b98f42'),0,.115,0,head)];
 mesh(box(.05,.07,.03),M('#1a1a1a'),-.09,.06,-.225,head);mesh(box(.05,.07,.03),M('#1a1a1a'),.09,.06,-.225,head);mesh(box(.24,.05,.04),M('#2a1b12'),0,-.05,-.23,head);
 const sak=new T.Group();sak.position.set(0,.45,.34);sak.rotation.z=.7;torso.add(sak);mesh(cyl(.07,.13,1.15,8),M('#9a6636'),0,0,0,sak);
-const arms=[-1,1].map(s=>{const a=limb(shirt,.11,.1,.36,s*.38,.72,0,torso);const f=limb(skin,.085,.07,.42,0,-.34,0,a);mesh(ico(.1),skin,0,-.44,0,f);return{a,f}});
-const legs=[-1,1].map(s=>{const a=limb(pants,.15,.13,.42,s*.16,.9,0,man);const f=limb(skin,.09,.07,.42,0,-.4,0,a);mesh(box(.16,.1,.32),M('#3a2a20'),0,-.43,-.06,f);return{a,f}});
+const arms=[-1,1].map(s=>{const a=limb(shirt,.11,.1,.36,s*.38,.72,0,torso);const f=limb(fore,.085,.07,.42,0,-.34,0,a);mesh(ico(.1),skin,0,-.44,0,f);return{a,f}});
+const legs=[-1,1].map(s=>{const a=limb(pants,.15,.13,.42,s*.16,.9,0,man);const f=limb(shin,.09,.07,.42,0,-.4,0,a);mesh(box(.16,.1,.32),shoe,0,-.43,-.06,f);return{a,f}});
+const CO=window.KrokWear(T,{M,mesh,box,cyl:(...a)=>new T.CylinderGeometry(...a),ico},{torso,head,sak,arms,legs,shirt,fore,pants,shin,boot:shoe,check:sash,hat:ngob});
 
 /* ---------- เส้นทาง ---------- */
 const OFF=80; let lv,world,H,S,C,objs,rests,rocks=[];
@@ -189,7 +190,7 @@ const stoneM=M('#8a7468'),fallM=M('#a4452a');
 
 function build(n){
  if(world){scene.remove(world);world.traverse(o=>{if(o.geometry&&o.geometry!==stoneG)o.geometry.dispose()})}
- lv=LEVELS[n];world=new T.Group();scene.add(world);objs=[];rocks=[];rests=[];signs.length=0;
+ lv=LEVELS[n];CO.wear(n);world=new T.Group();scene.add(world);objs=[];rocks=[];rests=[];signs.length=0;
  const q=rng(lv.seed),L=lv.L,N=L+OFF*2+1;
  const cnt=Math.round(L/lv.gap);for(let i=1;i<cnt;i++)rests.push(Math.round(L*i/cnt));
  const raw=[],ws=lv.way.reduce((a,w)=>a+w[0],0),way=s=>{let d=clamp((s-6)/(L-15),0,.9999)*ws;for(const w of lv.way)if((d-=w[0])<0)return w[1]};S=[];H=[];C=[];q();
@@ -294,7 +295,7 @@ const lockSvg='<svg viewBox="0 0 24 24" width="20" height="20"><rect x="5" y="11
 function menu(){G.mode='menu';build(sel);reset();show('menu');$('say').classList.remove('on');const l=LEVELS[sel],b=rec[sel];
  skyAt=0;wx();$('how').hidden=!!rec[0]&&innerHeight<760;$('ln').textContent=l.name;$('hl').textContent=l.life;$('li').textContent=l.at+(l.alt?` สูง ${l.alt.toLocaleString('en')} ม.`:'')+(l.gk==='est'?'':` ${l.gk==='max'?'ชันสุด':'ชัน'} ${Math.round(l.grade)}%`);$('lb').textContent=b?`สถิติ ${fmt(b.t)}`:'ยังไม่ผ่าน';
  $('lv').innerHTML=LEVELS.map((l,i)=>i>open?`<button disabled aria-label="ด่าน ${i+1} ${l.name} ยังล็อกอยู่">${lockSvg}</button>`:`<button aria-pressed="${i===sel}" data-i="${i}" id="lv${i}" aria-label="ด่าน ${i+1} ${l.name} ${rec[i]?.s||0} ดาว">${i+1}<small>${[0,1,2].map(k=>`<i class="${k<(rec[i]?.s||0)?'on':''}">★</i>`).join('')}</small></button>`).join('')}
-function start(){audio();store.set('sel',sel);if(LEVELS[sel]!==lv)build(sel);reset();skyAt=0;wx();G.mode='play';shot=null;show('hud');snapCam=true;say('เอ้า ฮึบ!')}
+function start(){audio();store.set('sel',sel);if(LEVELS[sel]!==lv)build(sel);reset();skyAt=0;wx();G.mode='play';shot=null;show('hud');snapCam=true;say('ชุด'+CO.W[sel].n+' พร้อม!',2)}
 $('lv').onclick=e=>{const b=e.target.closest('button');if(b){sel=+b.dataset.i;menu();$('lv'+sel).focus({preventScroll:true})}};
 $('go').onclick=start;$('again').onclick=start;$('home').onclick=menu;$('quit').onclick=menu;
 $('next').onclick=()=>{if(G.mode==='win'){if(sel===LAST)return menu();sel++}start()};
@@ -476,7 +477,7 @@ function size(){const w=innerWidth,h=innerHeight;R.setPixelRatio(dpr);R.setSize(
 let last=0,slow=0;function frame(t){if(!window.krokStop)requestAnimationFrame(frame);const raw=(t-last)/1000;last=t;const dt=clamp(raw,0,.05);
  if(raw>.03&&raw<.2){if(++slow>70&&dpr>1){dpr=Math.max(1,dpr-.4);slow=0;size()}}else slow=Math.max(0,slow-1);
  if(G.mode==='pause'){R.render(scene,cam);return}if(G.mode==='play')step(dt);pose(dt);if(G.mode!=='menu')music();R.render(scene,cam)}
-window.krok={TH,THINGS,sky:(t,w)=>{fakeT=t;fakeW=w;skyAt=0;wxText()},G,LEVELS,snap,win,lose,step,pose,start,menu,draw:()=>R.render(scene,cam),pick:n=>{sel=n},get objs(){return objs},get rocks(){return rocks},get rests(){return rests},get slope(){return at(S,G.s)}};
+window.krok={CO,TH,THINGS,sky:(t,w)=>{fakeT=t;fakeW=w;skyAt=0;wxText()},G,LEVELS,snap,win,lose,step,pose,start,menu,draw:()=>R.render(scene,cam),pick:n=>{sel=n},get objs(){return objs},get rocks(){return rocks},get rests(){return rests},get slope(){return at(S,G.s)}};
 const boot=d=>{if(d&&d.sel!=null)sel=clamp(d.sel|0,0,open);menu();if(d&&d.s>0){reset();Object.assign(G,{s:d.s,time:d.time,falls:d.falls,got:d.got||[],pow:100,mode:'pause'});objs.forEach(o=>{if(o.type==='ing'&&G.got.includes(o.i)){o.done=true;o.o.visible=false}});hudIng();show('paused');G.mode='play';pose(.01);G.mode='pause'}
  $('load').remove();requestAnimationFrame(t=>{last=t;frame(t)})};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({sel,...(G.mode==='play'||G.mode==='pause'?{s:G.s,time:G.time,falls:G.falls,got:G.got}:{})}));
