@@ -96,6 +96,11 @@ h1{font:400 clamp(34px,min(12.5vw,6.4vh),76px)/1.12 Chonburi,Mitr,serif;margin:0
 .go:active{transform:translateY(2px)}
 .how{margin:12px 2px 0;padding:0;list-style:none;font-size:15px;display:grid;gap:2px}
 .how b{font-weight:600;color:var(--red)}
+#chg{display:block;width:100%;background:#f1dfba;border-radius:14px;font-size:16px;margin-top:8px}
+#who{justify-content:space-between;pointer-events:none}#who>*{pointer-events:auto}#who h1{font-size:clamp(28px,9vw,44px)}
+#wg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#wg button{background:#f1dfba;border-radius:14px;padding:6px 2px 5px;font-size:15px;display:grid;justify-items:center;gap:1px}
+#wg canvas{position:static;width:58px;height:58px;touch-action:auto}#wg [aria-pressed=true]{background:var(--ink);color:#fff}
+@media(orientation:landscape) and (max-height:520px){#who{align-items:flex-end}#who header{display:none}#who .card{max-width:400px;padding:12px}#wg canvas{width:40px;height:40px}}
 .veil{background:#1c2550b8;justify-content:center}
 .veil h2{font:400 34px/1.2 Chonburi,Mitr,serif;margin:0 0 4px;text-align:center}
 .veil p{margin:0 0 10px;text-align:center}
@@ -124,6 +129,7 @@ dt{font-size:14px}dd{margin:0;font-size:25px;font-weight:600;line-height:1.2;fon
     <div class="wx"><span id="wn"></span><b id="wb"></b><small id="wc">พยากรณ์ MET Norway ขึ้นจริงเช็กอุทยานก่อน</small></div>
     <div class="lv" id="lv"></div>
     <button class="go" id="go">เข็นเลย</button>
+    <button id="chg" hidden></button>
     <ul class="how" id="how">
       <li id="h1"><b>กดค้าง</b> เพื่อเข็น <b>เลื่อนนิ้ว</b> เพื่อหลบ</li>
       <li><b>ปล่อย</b> เพื่อพัก ถ้าเป็นทางลงครกกลิ้งเอง</li>
@@ -132,6 +138,7 @@ dt{font-size:14px}dd{margin:0;font-size:25px;font-weight:600;line-height:1.2;fon
     </ul>
   </div>
 </section>
+<section id="who" class="scr" hidden><header><h1>เลือกคนเข็น</h1></header><div class="card"><div class="lh"><h2 id="wt"></h2><span id="ws"></span></div><div id="wg"></div><button class="go" id="wok"></button></div></section>
 <section id="paused" class="scr veil" hidden><div class="card"><h2>พักแป๊บ</h2><p>ครกยังอยู่ที่เดิม ไม่ไหลหรอก</p><button class="go" id="resume">เข็นต่อ</button><div class="two"><button id="mute">ปิดเสียง</button><button id="quit">กลับหน้าแรก</button><button id="ctl" style="grid-column:1/-1" hidden></button></div></div></section>
 <section id="end" class="scr" hidden><div class="card"><div id="stars"></div><h2 id="et" style="font:400 30px/1.25 Chonburi,Mitr,serif;margin:0;text-align:center;text-wrap:balance"></h2><p id="es" style="margin:2px 0 10px;text-align:center"></p>
   <dl><div><dt>เวลา</dt><dd id="e1"></dd></div><div><dt id="e2t"></dt><dd id="e2"></dd></div><div><dt>เครื่องส้มตำ</dt><dd id="e3"></dd></div></dl>
@@ -144,6 +151,7 @@ dt{font-size:14px}dd{margin:0;font-size:25px;font-weight:600;line-height:1.2;fon
 <script src="sound.js"></script>
 <script src="things.js"></script>
 <script src="costume.js"></script>
+<script src="who.js"></script>
 <script src="mug.js"></script>
 <script src="game.js"></script>
 </body>

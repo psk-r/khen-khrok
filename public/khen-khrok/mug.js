@@ -2,13 +2,14 @@
    ตัวละครหันหน้าไปทาง -z หน้าเป็นแผ่นโค้งวาดด้วย canvas ติดหน้าหัว */
 window.KrokMug = (T, { M, mesh, box, cyl, ico }, b) => {
   const PI = Math.PI, INK = '#2a1712';
-  const draw = lv => {
+  const draw = (lv, w) => {
     const c = document.createElement('canvas'); c.width = 320; c.height = 256; const x = c.getContext('2d'); x.lineCap = x.lineJoin = 'round';
     const el = (px, py, rx, ry, f, r = 0) => { x.beginPath(); x.ellipse(px, py, rx, ry, r, 0, 7); x.fillStyle = f; x.fill(); };
     const ln = (w, col, ...p) => { x.beginPath(); x.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.lineWidth = w; x.strokeStyle = col; x.stroke(); };
     const arc = (px, py, r, a, z, w = 11) => { x.beginPath(); x.arc(px, py, r, a, z); x.lineWidth = w; x.strokeStyle = INK; x.stroke(); };
     const drop = (px, py, k) => { x.beginPath(); x.moveTo(px, py - 26 * k); x.quadraticCurveTo(px + 20 * k, py + 4 * k, px, py + 14 * k); x.quadraticCurveTo(px - 20 * k, py + 4 * k, px, py - 26 * k); x.fillStyle = '#9fdcff'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke(); };
-    el(160, 128, 150, 122, ['#c98450', '#cd7d4c', '#d86a45', '#e2513c', '#d8432f', '#c9d3d6', '#c98450', '#e0a273'][lv]);
+    const own = '#' + new T.Color(w.skin).lerp(new T.Color('#ffd9a8'), .16).getHexString();
+    el(160, 128, 150, 122, [own, '#cd7d4c', '#d86a45', '#e2513c', '#d8432f', '#c9d3d6', own, own][lv]);
     const L = 98, R = 222;
     if (lv === 0) {
       for (const p of [L, R]) { arc(p, 104, 27, PI * 1.08, PI * 1.92, 13); el(p + (p < 160 ? -26 : 26), 142, 25, 16, '#f0776acc'); }
@@ -42,9 +43,18 @@ window.KrokMug = (T, { M, mesh, box, cyl, ico }, b) => {
       if (lv === 5) for (let i = 0; i < 5; i++) ln(6, '#7f93a8', 112 + i * 24, 14, 112 + i * 24, 40 + (i % 2) * 12);
       if (lv < 5) drop(268, 82, .7 + lv * .16); if (lv > 1 && lv < 5) drop(48, 96, .5 + lv * .16); if (lv > 3) drop(160, 34, 1);
     }
-    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
+    // วัยกับเพศ: ริ้วรอย คิ้วขาว หนวด แว่น กระ ขนตา
+    if (w.old) { const wr = '#7a432888'; for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(160, 74 + i * 12, 88, PI * 1.3, PI * 1.7); x.lineWidth = 4; x.strokeStyle = wr; x.stroke(); } for (const s of [-1, 1]) { ln(4, wr, 160 + s * 92, 112, 160 + s * 114, 104); ln(4, wr, 160 + s * 92, 120, 160 + s * 114, 124); ln(5, wr, 160 + s * 52, 140, 160 + s * 76, 172); } }
+    if (w.old && !w.f) { for (const s of [-1, 1]) { ln(17, '#f4f1ea', 160 + s * 32, 66, 160 + s * 92, 74); x.beginPath(); x.moveTo(160, 142); x.quadraticCurveTo(160 + s * 40, 138, 160 + s * 72, 170); x.quadraticCurveTo(160 + s * 30, 164, 160, 158); x.fillStyle = '#f4f1ea'; x.fill(); } }
+    if (w.old && w.f && lv !== 6) { x.lineWidth = 7; x.strokeStyle = '#8a3418'; for (const p of [L, R]) { x.beginPath(); x.arc(p, 110, 41, 0, 7); x.stroke(); } ln(7, '#8a3418', 140, 106, 180, 106); }
+    if (w.kid) for (const s of [-1, 1]) for (const [a, d] of [[74, 146], [88, 154], [100, 144]]) el(160 + s * a, d, 4, 4, '#9a532c');
+    if (w.kid && lv === 0) { x.fillStyle = '#6b1a1a'; x.fillRect(150, 156, 20, 21); }
+    if (w.f && lv < 5) for (const p of [L, R]) { const s = p < 160 ? -1 : 1; ln(7, INK, p + s * 24, 92, p + s * 44, 78); ln(7, INK, p + s * 28, 102, p + s * 50, 94); }
+    if (w.f && !w.kid && lv < 5) { x.lineWidth = 7; x.strokeStyle = '#d2324f'; if (lv === 0) { x.beginPath(); x.moveTo(92, 146); x.quadraticCurveTo(160, 168, 228, 146); x.quadraticCurveTo(216, 226, 160, 228); x.quadraticCurveTo(104, 226, 92, 146); x.stroke(); } }
+    if (!w.kid && !w.old && !w.f) { for (let i = 0; i < 44; i++) el(96 + (i * 37 % 128), 200 + (i * 23 % 40), 2, 2, '#4a2a1a88'); }
+    if (w.canvas) return c; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
   };
-  const tex = [], face = new T.Mesh(new T.CylinderGeometry(.287, .287, .46, 14, 1, true, PI - 1.2, 2.4), new T.MeshStandardMaterial({ alphaTest: .5, roughness: 1 }));
+  const tex = {}, face = new T.Mesh(new T.CylinderGeometry(.287, .287, .46, 14, 1, true, PI - 1.2, 2.4), new T.MeshStandardMaterial({ alphaTest: .5, roughness: 1 }));
   face.position.y = .03; face.visible = false; b.head.add(face);
   const tongue = new T.Group(), tm = mesh(box(.12, 1, .035), M('#ff6f7c'), 0, -.5, 0, tongue); tm.castShadow = false; tongue.visible = false; b.head.add(tongue);
   // วิญญาณ
@@ -59,11 +69,11 @@ window.KrokMug = (T, { M, mesh, box, cyl, ico }, b) => {
   const st = flat(s => { for (let i = 0; i < 8; i++) { const a = i * PI / 4, r = i % 2 ? .28 : 1; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } }, '#fff3a8');
   const ht = flat(s => { s.moveTo(0, -.9); s.bezierCurveTo(-1.5, .1, -.8, 1.1, 0, .4); s.bezierCurveTo(.8, 1.1, 1.5, .1, 0, -.9); }, '#ff5f8f');
   const glam = [st, ht].map(([g, m]) => Array.from({ length: 5 }, () => { const o = new T.Mesh(g, m); o.rotation.y = PI; o.visible = false; b.man.add(o); return o; }));
-  let lvl = -1, out = 0;
+  let lvl = '', out = 0;
   // u 0-1 หันมาแค่ไหน  n ระดับ  t เวลา  fz ระยะหน้าจากหัว (ชุดที่มีฮู้ดหรือหมวกกันน็อก)
   function pose(u, n, t, dt, fz) {
-    const on = u > .35; face.visible = on; b.eyes.forEach(o => o.visible = !on); b.head.scale.setScalar(1 + .6 * u);
-    if (on && n !== lvl) { lvl = n; tex[n] = tex[n] || draw(n); face.material.map = tex[n]; face.material.needsUpdate = true; }
+    const on = u > .35; face.visible = on; b.eyes.forEach(o => o.visible = !on); b.head.scale.setScalar(b.who.hs * (1 + (b.who.kid ? .4 : .6) * u));
+    if (on && b.who.n + n !== lvl) { lvl = b.who.n + n; const k = b.who.n + n; tex[k] = tex[k] || draw(n, b.who); face.material.map = tex[k]; face.material.needsUpdate = true; }
     face.position.z = -(fz || 0);
     { const a = .62 * u, c = .5 * u * b.tilt; b.hat.forEach((o, i) => { const y = i ? .115 : .27; o.rotation.x = a; o.position.set(0, y * Math.cos(a) + .1 * u, y * Math.sin(a) + .04 * u); }); b.cap.rotation.x = c; b.cap.position.set(0, .06 * u * b.tilt, .02 * u * b.tilt); }
     glam.forEach((l, k) => l.forEach((o, i) => { o.visible = on && n === 6 + k; if (!o.visible) return; const f = (t * .75 + i * .2) % 1, a = i * 2.4 + .6; if (k) o.position.set(Math.sin(a) * .75 + Math.sin(t * 3 + i) * .08, 1.5 + f * 1.3, -.5); else o.position.set(Math.cos(a) * .85, 1.95 + Math.sin(a) * .6, -.5); o.rotation.z = k ? Math.sin(t * 4 + i) * .3 : t; o.scale.setScalar(Math.sin(f * PI) * (k ? .16 : .2) + .001); }));
@@ -71,5 +81,13 @@ window.KrokMug = (T, { M, mesh, box, cyl, ico }, b) => {
     out += ((on && n === 5 ? 1 : 0) - out) * Math.min(1, dt * (n === 5 ? 1.6 : 6)); soul.visible = out > .04;
     if (soul.visible) { soul.position.set(-.85 * out + Math.sin(t * 2.2) * .12, 1.05 + out * 1.3 + Math.sin(t * 3.1) * .08, -.15); soul.scale.setScalar(.3 + out * .75); soul.rotation.set(0, Math.sin(t * 1.7) * .4, Math.sin(t * 2.2) * .2); sm.opacity = .86 * Math.min(1, out * 1.5); }
   }
-  return { pose };
+  // รูปหัวเล็ก ๆ ในหน้าเลือกตัวละคร
+  function icon(w, cv) {
+    const f = draw(w.kid || w.old ? 0 : w.f ? 7 : 6, { ...w, canvas: 1 }), x = cv.getContext('2d'); cv.width = cv.height = 200; x.fillStyle = w.hair; const e = (a, c, r, s = r) => { x.beginPath(); x.ellipse(a, c, r, s, 0, 0, 7); x.fill(); };
+    if (w.f && w.kid) for (const s of [-1, 1]) { e(100 + s * 80, 92, 18); x.beginPath(); x.moveTo(100 + s * 66, 98); x.lineTo(100 + s * 98, 98); x.lineTo(100 + s * 92, 158); x.fill(); }
+    if (w.f && !w.kid && !w.old) { x.fillRect(24, 90, 152, 104); } if (w.f && w.old) e(100, 26, 28);
+    e(100, 92, 78, 74); if (w.old && !w.f) { x.beginPath(); x.moveTo(64, 164); x.lineTo(136, 164); x.lineTo(100, 199); x.fill(); }
+    x.drawImage(f, 18, 44, 164, 132); x.fillStyle = w.hair; x.beginPath(); if (w.old && !w.f) { e(30, 96, 14, 22); e(170, 96, 14, 22); } else { x.moveTo(26, 84); x.quadraticCurveTo(w.f ? 70 : 100, w.f ? 40 : 58, w.f ? 128 : 176, 52); x.quadraticCurveTo(160, 60, 174, 84); x.quadraticCurveTo(160, 16, 100, 18); x.quadraticCurveTo(36, 18, 26, 84); x.fill(); }
+  }
+  return { pose, icon };
 };
