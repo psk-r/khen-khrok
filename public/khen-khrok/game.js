@@ -17,38 +17,39 @@ function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t
      วางตามคำบรรยายเส้นทางจริง (ดู README) ไม่ใช่ข้อมูลวัดระดับทุกเมตร
    pos ละติจูด ลองจิจูด (โดยประมาณ ใช้คำนวณดวงอาทิตย์ ดวงจันทร์ อากาศ)  face ทิศที่เดินขึ้น องศาเข็มทิศโดยประมาณ
    gap ระยะห่างศาลา  rock วินาทีต่อหินร่วง (0 = ไม่มี)  step ระยะห่างของบนทาง (น้อย = ถี่)
+   pit จำนวนหลุมบ่อ ประมาณจากชนิดทางจริง (ถนนลาดยาง 3-4 ทางดินเดินป่า 6-7) ไม่ใช่ตำแหน่งหลุมจริง
    buf [ทุกกี่ชิ้นเป็นควาย, เศษ]  bufV ความเร็วควาย  rice ทุกกี่ชิ้นเป็นข้าวเหนียว  life ครกหลุดมือได้กี่ครั้ง  par เวลาดาว */
 const LEN=200, BASE=[.17,.26], REAL=.07;
 const LEVELS=[
- {name:'ภูกระดึง',at:'เลย',pos:[16.87,101.78],face:315,alt:1316,gap:60,rock:0,step:11,buf:[6,5],bufV:0.45,rice:5,life:5,par:75,grade:18,seed:11,
+ {name:'ภูกระดึง',pit:4,at:'เลย',pos:[16.87,101.78],face:315,alt:1316,gap:60,rock:0,step:11,buf:[6,5],bufV:0.45,rice:5,life:5,par:75,grade:18,seed:11,
   way:[[1,1.1],[.3,0],[.4,.8],[.2,0],[.7,.9],[.25,0],[.4,.8],[.3,.6],[.25,0],[1.3,1.35]]},
- {name:'ภูชี้ฟ้า',at:'เชียงราย',pos:[19.85,100.45],face:90,alt:1442,gap:60,rock:0,step:9,buf:[6,5],bufV:0.45,rice:5,life:3,par:75,grade:16,seed:18,
+ {name:'ภูชี้ฟ้า',pit:4,at:'เชียงราย',pos:[19.85,100.45],face:90,alt:1442,gap:60,rock:0,step:9,buf:[6,5],bufV:0.45,rice:5,life:3,par:75,grade:16,seed:18,
   way:[[4,1],[1,0],[3,1.1],[.8,0],[2,1.2]]},
- {name:'กิ่วลม',at:'ห้วยน้ำดัง เชียงใหม่',pos:[19.3,98.6],face:90,alt:0,gap:60,rock:0,step:9,buf:[5,3],bufV:0.45,rice:5,life:3,par:80,grade:8,gk:'est',seed:25,
+ {name:'กิ่วลม',pit:3,at:'ห้วยน้ำดัง เชียงใหม่',pos:[19.3,98.6],face:90,alt:0,gap:60,rock:0,step:9,buf:[5,3],bufV:0.45,rice:5,life:3,par:80,grade:8,gk:'est',seed:25,
   way:[[3,1.1],[1,-.6],[3,1.1],[1,0],[2,1]]},
- {name:'ดอยสุเทพ',at:'เชียงใหม่',pos:[18.81,98.9],face:270,alt:1676,gap:60,rock:0,step:9,buf:[4,3],bufV:0.45,rice:5,life:3,par:80,grade:6.3,seed:32,
+ {name:'ดอยสุเทพ',pit:3,at:'เชียงใหม่',pos:[18.81,98.9],face:270,alt:1676,gap:60,rock:0,step:9,buf:[4,3],bufV:0.45,rice:5,life:3,par:80,grade:6.3,seed:32,
   way:[[3,1.1],[.8,0],[3,1.2],[.8,0],[3,1.1]]},
- {name:'ภูทับเบิก',at:'เพชรบูรณ์',pos:[16.9,101.1],face:280,alt:1768,gap:60,rock:10,step:9,buf:[4,3],bufV:0.45,rice:5,life:3,par:85,grade:8.4,seed:39,
+ {name:'ภูทับเบิก',pit:4,at:'เพชรบูรณ์',pos:[16.9,101.1],face:280,alt:1768,gap:60,rock:10,step:9,buf:[4,3],bufV:0.45,rice:5,life:3,par:85,grade:8.4,seed:39,
   way:[[2,1.3],[.8,0],[2,1.3],[.8,0],[2,1.3],[.8,0],[2,1.3],[.8,0],[2,1.3]]},
- {name:'ภูหลงถัง',at:'เชียงราย',pos:[19.78,100.37],face:90,alt:0,gap:60,rock:9,step:9,buf:[6,5],bufV:0.45,rice:5,life:3,par:90,grade:16,gk:'max',seed:46,
+ {name:'ภูหลงถัง',pit:4,at:'เชียงราย',pos:[19.78,100.37],face:90,alt:0,gap:60,rock:9,step:9,buf:[6,5],bufV:0.45,rice:5,life:3,par:90,grade:16,gk:'max',seed:46,
   way:[[1,.8],[9,1.2]]},
- {name:'ดอยม่อนจอง',at:'เชียงใหม่',pos:[17.48,98.47],face:90,alt:1929,gap:60,rock:8,step:9,buf:[4,3],bufV:0.5,rice:5,life:3,par:90,grade:12,seed:53,
+ {name:'ดอยม่อนจอง',pit:7,at:'เชียงใหม่',pos:[17.48,98.47],face:90,alt:1929,gap:60,rock:8,step:9,buf:[4,3],bufV:0.5,rice:5,life:3,par:90,grade:12,seed:53,
   way:[[2,.8],[1,0],[2.2,1.5],[1,-.6],[1.2,.9],[1,-.6],[1.6,1.1]]},
- {name:'ดอยภูคา',at:'น่าน',pos:[19.2,101.08],face:90,alt:1980,gap:60,rock:5,step:9,buf:[5,3],bufV:0.5,rice:5,life:3,par:90,grade:6.4,seed:60,
+ {name:'ดอยภูคา',pit:3,at:'น่าน',pos:[19.2,101.08],face:90,alt:1980,gap:60,rock:5,step:9,buf:[5,3],bufV:0.5,rice:5,life:3,par:90,grade:6.4,seed:60,
   way:[[3,1.3],[1.7,-.6],[2.5,1.3],[1.7,-.6],[2.5,1.3]]},
- {name:'เนินส่งญาติ',at:'ทางขึ้นภูสอยดาว',pos:[17.73,100.98],face:90,alt:0,gap:60,rock:7,step:8,buf:[4,3],bufV:0.5,rice:5,life:3,par:90,grade:15,gk:'est',seed:67,
+ {name:'เนินส่งญาติ',pit:6,at:'ทางขึ้นภูสอยดาว',pos:[17.73,100.98],face:90,alt:0,gap:60,rock:7,step:8,buf:[4,3],bufV:0.5,rice:5,life:3,par:90,grade:15,gk:'est',seed:67,
   way:[[3,.85],[1,0],[3,1.1],[1,0],[2,1]]},
- {name:'เนินปราบเซียน',at:'ทางขึ้นภูสอยดาว',pos:[17.73,100.98],face:90,alt:0,gap:60,rock:6,step:8,buf:[5,3],bufV:0.5,rice:5,life:3,par:95,grade:15,gk:'est',seed:74,
+ {name:'เนินปราบเซียน',pit:6,at:'ทางขึ้นภูสอยดาว',pos:[17.73,100.98],face:90,alt:0,gap:60,rock:6,step:8,buf:[5,3],bufV:0.5,rice:5,life:3,par:95,grade:15,gk:'est',seed:74,
   way:[[1,.8],[6,1.25],[1.8,0],[1.2,.8]]},
- {name:'ภูสอยดาว',at:'อุตรดิตถ์',pos:[17.73,101.0],face:90,alt:2120,gap:60,rock:7,step:8,buf:[3,0],bufV:0.6,rice:5,life:3,par:100,grade:26,seed:81,
+ {name:'ภูสอยดาว',pit:7,at:'อุตรดิตถ์',pos:[17.73,101.0],face:90,alt:2120,gap:60,rock:7,step:8,buf:[3,0],bufV:0.6,rice:5,life:3,par:100,grade:26,seed:81,
   way:[[1.2,.75],[.6,0],[1.4,1.05],[.9,-.5],[1.4,.65],[.6,0],[1.2,.9],[.7,0],[2,1.2]]},
- {name:'ดอยหลวงเชียงดาว',at:'เชียงใหม่',pos:[19.4,98.89],face:100,alt:2175,gap:60,rock:5.5,step:8,buf:[4,3],bufV:0.6,rice:5,life:3,par:100,grade:11,seed:88,
+ {name:'ดอยหลวงเชียงดาว',pit:6,at:'เชียงใหม่',pos:[19.4,98.89],face:100,alt:2175,gap:60,rock:5.5,step:8,buf:[4,3],bufV:0.6,rice:5,life:3,par:100,grade:11,seed:88,
   way:[[2,1],[1.2,0],[1.8,1.2],[1,-.5],[1.8,1.1],[1.2,0],[1.8,1.4]]},
- {name:'ดอยผ้าห่มปก',at:'เชียงใหม่',pos:[20.06,99.15],face:90,alt:2285,gap:60,rock:5,step:8,buf:[4,3],bufV:0.6,rice:5,life:3,par:100,grade:10,seed:95,
+ {name:'ดอยผ้าห่มปก',pit:6,at:'เชียงใหม่',pos:[20.06,99.15],face:90,alt:2285,gap:60,rock:5,step:8,buf:[4,3],bufV:0.6,rice:5,life:3,par:100,grade:10,seed:95,
   way:[[1.4,1.4],[1,0],[2,1],[.8,0],[2,1.4],[1,0],[1.8,1.1]]},
- {name:'กิ่วแม่ปาน',at:'ดอยอินทนนท์',pos:[18.56,98.48],face:270,alt:0,gap:60,rock:4.5,step:8,buf:[3,0],bufV:0.6,rice:5,life:3,par:105,grade:12,seed:102,
+ {name:'กิ่วแม่ปาน',pit:4,at:'ดอยอินทนนท์',pos:[18.56,98.48],face:270,alt:0,gap:60,rock:4.5,step:8,buf:[3,0],bufV:0.6,rice:5,life:3,par:105,grade:12,seed:102,
   way:[[1,-.5],[2.6,1.2],[1,-.6],[2.4,1.4],[1,-.6],[2,1.2]]},
- {name:'ดอยอินทนนท์',at:'เชียงใหม่',pos:[18.59,98.49],face:290,alt:2565,gap:60,rock:4,step:7,buf:[3,0],bufV:0.7,rice:5,life:3,par:110,grade:5.9,seed:109,
+ {name:'ดอยอินทนนท์',pit:3,at:'เชียงใหม่',pos:[18.59,98.49],face:290,alt:2565,gap:60,rock:4,step:7,buf:[3,0],bufV:0.7,rice:5,life:3,par:110,grade:5.9,seed:109,
   way:[[2.6,.6],[.9,-.5],[1.8,1.2],[.8,-.5],[2.1,1.25],[1.9,1.65],[.5,.4]]}];
 const LAST=LEVELS.length-1;
 const GR=LEVELS.map(l=>Math.log(l.grade)),G0=Math.min(...GR),G1=Math.max(...GR);
@@ -221,6 +222,9 @@ function build(n){
   if(k%lv.rice===2)put('rice',rice(),s,x,1);else if(k%9===4)put('yadom',yadom(),s,x,1);
   else if(k%lv.buf[0]===lv.buf[1]&&lv.slope*way(s)<.35)put('buf',buffalo(),s,0,0,{ph:q()*6});
   else{const o=mesh(stoneG,stoneM);o.scale.set(1.05,.85,.9);put('stone',o,s,x,.4)}}
+ // หลุมบ่อ: วางหลังสุด ห่างของชิ้นอื่นอย่างน้อย 3.5 ม. และไม่อยู่บนช่วงชันมาก
+ {const n=lv.pit,hold=Array.from({length:Math.floor((L-44)/2)},(_,i)=>26+i*2).filter(s=>free(s)&&lv.slope*way(s)<.35&&!objs.some(o=>Math.abs(o.s-s)<3.5));
+  for(let i=0;i<n&&hold.length;i++){const w=26+(L-44)*(i+.2+q()*.6)/n,s=hold.reduce((a,b)=>Math.abs(b-w)<Math.abs(a-w)?b:a);if(objs.some(o=>o.type==='pit'&&Math.abs(o.s-s)<7))continue;put('pit',pitObj(q),s,(q()-.5)*4.6,.1)}}
  sun.shadow.needsUpdate=true;
  // แผนที่เล็ก
  const top=H[OFF+L],mp=[];for(let s=0;s<=L;s+=5)mp.push(`${(s/L*292+4).toFixed(1)},${(46-at(H,s)/top*38).toFixed(1)}`);
@@ -263,7 +267,12 @@ let open=clamp(store.get('open',rec[0]?1:0),0,LAST),sel=clamp(store.get('sel',0)
 const G={mode:'menu',s:0,x:0,tx:0,v:0,pow:100,hold:false,tired:false,turbo:0,time:0,falls:0,got:[],roll:0,step:0,side:0,face:0,shake:0,rockT:6,inRest:-1,winT:0,flash:0,top:0,down:false};
 let sayT=0,sayCd=0;const say=(t,d=1.5)=>{$('say').textContent=t;$('say').classList.add('on');sayT=d;sayCd=5};
 const pick=a=>a[Math.random()*a.length|0];
-const LINE={push:['ฮึบ!','เอ้า ฮุยเลฮุย!','ใครใช้ให้เข็นวะ','หลังจะหัก','อีกนิดเดียว…มั้ง','ไม่น่ารับปากเลย','หนักกว่าหนี้อีก'],tired:['ไม่ไหวแล้วโว้ย!','ครกกูววว!','กลับมาก่อนนน!'],hit:['โอ๊ย!','เจ็บนะเว้ย!','มองทางหน่อย!'],rest:['ค่อยยังชั่ว','ขอพักแป๊บ','ลมเย็นดีแท้'],slip:['ไหลแล้ว ๆ','เข็นต่อเร็ว!'],down:['ทางลง สบายละ','ไปเองเลยลูก','ได้พักแขนแล้ว']};
+// หลุม: ขอบดินนูน ก้นมืด ฝนตกมีน้ำขัง
+const pitRim=M('#a9532b'),pitIn=M('#5b2a17'),pitDeep=M('#34180e'),pitWater=new T.MeshStandardMaterial({color:'#8fa9b8',roughness:.15,metalness:.2,flatShading:true});
+function pitObj(q){const g=new T.Group(),n=11,k=Array.from({length:n},()=>.85+q()*.35),disc=(r,y,m)=>{const p=[];for(let i=0;i<n;i++){const a=i/n*6.283,b=(i+1)/n*6.283,u=r*k[i],v=r*k[(i+1)%n];p.push(0,y,0,Math.cos(b)*v*1.25,y,-Math.sin(b)*v,Math.cos(a)*u*1.25,y,-Math.sin(a)*u)}const e=new T.BufferGeometry(),l=[];for(let i=0;i<p.length;i+=9)l.push(...p.slice(i,i+3),...p.slice(i+6,i+9),...p.slice(i+3,i+6));e.setAttribute('position',new T.Float32BufferAttribute(l,3));e.computeVertexNormals();const o=new T.Mesh(e,m);o.receiveShadow=true;g.add(o);return o};
+ disc(1.12,.0,pitRim);disc(.92,.02,pitIn);disc(.58,.04,pitDeep);const w=disc(.86,.06,pitWater);w.visible=false;g.userData.w=w;
+ for(let i=0;i<n;i+=2){const a=i/n*6.283,c=mesh(ico(.16+q()*.1),pitRim,Math.cos(a)*1.3*k[i],.03,-Math.sin(a)*1.05*k[i],g);c.scale.y=.6}return g}
+const LINE={pit:['ตกหลุม!','ใครขุดไว้วะ','ถนนพังอีกแล้ว','โครงเครง ๆ'],push:['ฮึบ!','เอ้า ฮุยเลฮุย!','ใครใช้ให้เข็นวะ','หลังจะหัก','อีกนิดเดียว…มั้ง','ไม่น่ารับปากเลย','หนักกว่าหนี้อีก'],tired:['ไม่ไหวแล้วโว้ย!','ครกกูววว!','กลับมาก่อนนน!'],hit:['โอ๊ย!','เจ็บนะเว้ย!','มองทางหน่อย!'],rest:['ค่อยยังชั่ว','ขอพักแป๊บ','ลมเย็นดีแท้'],slip:['ไหลแล้ว ๆ','เข็นต่อเร็ว!'],down:['ทางลง สบายละ','ไปเองเลยลูก','ได้พักแขนแล้ว']};
 function reset(){Object.assign(G,{s:0,x:0,tx:0,v:0,pow:100,hold:false,tired:false,turbo:0,time:0,falls:0,got:[],side:0,face:0,shake:0,rockT:6,inRest:-1,winT:0,top:0,down:false});rocks.forEach(r=>world.remove(r.o));rocks=[];objs.forEach(o=>{o.done=false;o.o.visible=true});krok.rotation.set(0,0,0);krokSpin.position.set(0,RAD,0);man.position.set(0,0,0);hudIng();hudLife()}
 const hudIng=()=>[...$('ing').children].forEach((e,i)=>e.classList.toggle('on',G.got.includes(i)));
 const krokSvg='<svg viewBox="0 0 24 24"><path d="M3 4h18l-2 8c-1 3-3 4-3 6l2 3H6l2-3c0-2-2-3-3-6z" fill="#6d727c" stroke="#1c2550" stroke-width="1.500" stroke-linejoin="round"/></svg>';
@@ -300,6 +309,8 @@ addEventListener('keydown',e=>{if(!$('share').hidden){if(e.key==='Escape')closeS
 addEventListener('keyup',e=>{keys[e.code]=0;if(['Space','ArrowUp','KeyW'].includes(e.code))G.hold=false});
 addEventListener('blur',()=>{G.hold=false;for(const k in keys)keys[k]=0});
 
+// ตกหลุม: ครกสะดุด เสียจังหวะกับแรงนิดหน่อย ไม่เสียครก น้ำขังลึกกว่า
+function pitFall(o){const wet=wetNow()>=0;G.v*=wet?.15:.3;if(!G.tired)G.pow-=G.turbo>0?0:wet?11:8;G.dip=1;G.shake=calm?0:.22;tone(85,0,.2,.4,'sine',40);say(pick(LINE.pit),1.1);if(wet)splash(P(o.s,o.x,.2),18,'#b98f73',1.5,1.5);else for(let i=0;i<5;i++)smoke(P(o.s,o.x+(Math.random()-.5),.2),V((Math.random()-.5)*2,.8,.4),'#dfa47c',.4,.8,1)}
 function hurt(kb,cost){G.v=-kb;G.pow-=G.turbo>0?0:cost;G.shake=calm?0:.45;sfx.hit();say(pick(LINE.hit),1.1);if(wetNow()>=0)splash(P(G.s+1,G.x,.4),16,'#cfe2ee',1.5,1.3);else puff(P(G.s+1,G.x,.6),9,'#ffe2b8')}
 function step(dt){
  const sl=at(S,G.s),st=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);
@@ -325,6 +336,7 @@ function step(dt){
  for(const o of objs){if(o.done)continue;if(o.type==='buf'){o.ox=o.x;o.x=Math.sin(G.time*lv.bufV+o.ph)*2.4}
   const ds=o.s-G.s,dx=Math.abs(o.x-G.x);if(Math.abs(ds)>3)continue;
   if(o.type==='stone'||o.type==='buf'){if(ds>-.6&&ds<1.75&&dx<(o.type==='buf'?1.95:1.7)&&G.v>.05){G.s=Math.min(G.s,o.s-1.75>0&&ds>.8?o.s-1.75:G.s);hurt(3.2,9);if(o.type==='buf')sfx.moo()}}
+  else if(o.type==='pit'){if(!o.in&&Math.abs(ds)<.9&&dx<1.25&&Math.abs(G.v)>.2){o.in=true;pitFall(o)}else if(o.in&&Math.abs(ds)>1.9)o.in=false}
   else if(Math.abs(ds)<1.5&&dx<1.55&&!G.tired){o.done=true;o.o.visible=false;sfx.get();puff(P(o.s,o.x,1.2),10,'#ffd75e');
    if(o.type==='ing'){G.got.push(o.i);hudIng();say('ได้'+ING[o.i][0]+'!')}else if(o.type==='rice'){G.pow=Math.min(100,G.pow+40);say('ข้าวเหนียว แรงมา!')}else{G.turbo=5;say('ยาดม…ซู้ดดด!')}}}
  // หินร่วง
@@ -407,7 +419,7 @@ $('sgo').onclick=async()=>{const d={files:[file],text:shareText(result)+'\n'+URL
 let snapCam=true;const cp=V(0,0,0),cl=V(0,0,0),tmp=V(0,0,0);let clock=0;
 function pose(dt){
  clock+=dt;const g=G,play=g.mode==='play',won=g.mode==='win',lost=g.mode==='lose';if(lost){g.winT+=dt;g.v+=((g.winT<1.7&&g.s>1?-9:0)-g.v)*Math.min(1,2.5*dt);g.s=Math.max(0,g.s+g.v*dt);if(g.winT>.55&&!shot&&dt)snap()}const mv=play||lost?g.v:0;
- place(hero,g.s,g.x);g.roll-=mv*dt/RAD;krokSpin.rotation.x=g.roll;
+ place(hero,g.s,g.x);g.dip=Math.max(0,(g.dip||0)-dt*2.2);hero.position.y-=Math.sin(g.dip*Math.PI)*.34;g.roll-=mv*dt/RAD;krokSpin.rotation.x=g.roll;
  g.side+=((g.tired?1:0)-g.side)*Math.min(1,6*dt);g.step+=(Math.abs(mv)*2.1+(play&&g.hold?2:0))*dt;
  const sw=Math.sin(g.step*1.6),push=play&&g.hold&&!g.tired;
  man.position.set((g.x>0?-1.9:1.9)*g.side,0,1.95-g.side*.2);man.rotation.y=g.side*Math.PI*.92;
@@ -424,7 +436,7 @@ function pose(dt){
  for(const d of mist)if(d.t>0){d.t-=dt;const u=Math.max(0,d.t/d.d);d.m.position.addScaledVector(d.v,dt);d.v.multiplyScalar(1-1.2*dt);d.m.scale.setScalar(d.s*(.6+(1-u)*2));d.m.material.opacity=d.o*u;if(d.t<=0)d.m.visible=false}
  for(const d of spray)if(d.t>0){d.t-=dt;d.v.y-=9*dt;d.m.position.addScaledVector(d.v,dt);d.m.scale.setScalar(d.s*Math.max(.01,Math.min(1,d.t*4)));if(d.t<=0)d.m.visible=false}
  for(const d of dust)if(d.t>0){d.t-=dt;d.v.y-=5*dt;d.m.position.addScaledVector(d.v,dt);d.m.scale.setScalar(Math.max(.01,d.t*1.8));if(d.t<=0)d.m.visible=false}
- for(const o of objs){if(o.done||Math.abs(o.s-g.s)>120)continue;if(o.type==='buf'){place(o.o,o.s,o.x);o.o.rotation.x=0;const dir=Math.cos(g.time*lv.bufV+o.ph)>0;o.o.rotation.y+=dir?0:Math.PI;o.o.userData.legs.forEach((l,i)=>l.rotation.z=Math.sin(clock*4+(i%3?0:3))*.3);o.o.userData.h.rotation.z=Math.sin(clock*1.6)*.1}else if(o.type!=='stone'){o.o.position.y=at(H,o.s)+o.y+Math.sin(clock*3+o.s)*.14;o.o.rotation.set(0,clock*1.6,0)}}
+ for(const o of objs){if(o.done||Math.abs(o.s-g.s)>120)continue;if(o.type==='buf'){place(o.o,o.s,o.x);o.o.rotation.x=0;const dir=Math.cos(g.time*lv.bufV+o.ph)>0;o.o.rotation.y+=dir?0:Math.PI;o.o.userData.legs.forEach((l,i)=>l.rotation.z=Math.sin(clock*4+(i%3?0:3))*.3);o.o.userData.h.rotation.z=Math.sin(clock*1.6)*.1}else if(o.type==='pit')o.o.userData.w.visible=rainL.visible;else if(o.type!=='stone'){o.o.position.y=at(H,o.s)+o.y+Math.sin(clock*3+o.s)*.14;o.o.rotation.set(0,clock*1.6,0)}}
  for(const r of rocks){r.o.position.copy(P(r.s,r.x,.8+Math.abs(Math.sin(r.s*.55))*.7));r.o.rotation.x=r.s*1.1;if(Math.random()<dt*7)wetNow()>=0?splash(P(r.s,r.x,.2),4,'#b9cbd6',1.2,1.2):puff(P(r.s,r.x,.2))}
  // กล้อง
  const sl=at(S,g.s+2),tall=innerWidth<innerHeight;let p,l,k=calm?20:5;
