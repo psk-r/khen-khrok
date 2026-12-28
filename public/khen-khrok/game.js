@@ -6,11 +6,25 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('krok.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('krok.'+k,JSON.stringify(v))}catch{}}};
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
-/* ---------- ด่าน: ปรับความยากตรงนี้ ---------- */
+/* ---------- ด่าน: ปรับความยากตรงนี้ ----------
+   ทุกด่านยาวเท่ากันเพื่อให้เล่นจบในเวลาใกล้กัน เรียงตามความสูงจริง (alt เมตรจากระดับน้ำทะเล)
+   slope แปลงจากความสูง ไม่ใช่ความชันจริงของดอย
+   gap ระยะห่างศาลา  rock วินาทีต่อหินร่วง (0 = ไม่มี)  step ระยะห่างของบนทาง (น้อย = ถี่)
+   buf [ทุกกี่ชิ้นเป็นควาย, เศษ]  bufV ความเร็วควาย  rice ทุกกี่ชิ้นเป็นข้าวเหนียว  life ครกหลุดมือได้กี่ครั้ง  par เวลาดาว */
+const LEN=200, SLOPE=[.2,.31];
 const LEVELS=[
- {name:'เนินหลังบ้าน',L:200,slope:.2,gap:60,rock:0,par:75,seed:11},
- {name:'ภูกลางทาง',L:380,slope:.29,gap:85,rock:8,par:160,seed:27},
- {name:'ดอยสุดแรง',L:520,slope:.36,gap:87,rock:5.5,par:300,seed:42}];
+ {name:'ภูกระดึง',prov:'เลย',alt:1316,gap:60,rock:0,step:11,buf:[6,5],bufV:.45,rice:5,life:5,par:75,seed:11},
+ {name:'ภูชี้ฟ้า',prov:'เชียงราย',alt:1442,gap:60,rock:0,step:9,buf:[6,5],bufV:.45,rice:5,life:3,par:75,seed:18},
+ {name:'ดอยสุเทพ',prov:'เชียงใหม่',alt:1676,gap:60,rock:0,step:9,buf:[4,3],bufV:.45,rice:5,life:3,par:80,seed:25},
+ {name:'ภูทับเบิก',prov:'เพชรบูรณ์',alt:1768,gap:60,rock:10,step:9,buf:[4,3],bufV:.45,rice:5,life:3,par:80,seed:32},
+ {name:'ดอยม่อนจอง',prov:'เชียงใหม่',alt:1929,gap:60,rock:8,step:9,buf:[4,3],bufV:.5,rice:5,life:3,par:85,seed:39},
+ {name:'ดอยภูคา',prov:'น่าน',alt:1980,gap:60,rock:5,step:9,buf:[5,3],bufV:.5,rice:5,life:3,par:85,seed:46},
+ {name:'ภูสอยดาว',prov:'อุตรดิตถ์',alt:2120,gap:60,rock:7,step:8,buf:[3,0],bufV:.6,rice:5,life:3,par:90,seed:53},
+ {name:'ดอยหลวงเชียงดาว',prov:'เชียงใหม่',alt:2175,gap:60,rock:5.5,step:8,buf:[4,3],bufV:.6,rice:8,life:3,par:95,seed:60},
+ {name:'ดอยผ้าห่มปก',prov:'เชียงใหม่',alt:2285,gap:100,rock:5,step:8,buf:[4,3],bufV:.6,rice:5,life:3,par:100,seed:67},
+ {name:'ดอยอินทนนท์',prov:'เชียงใหม่',alt:2565,gap:60,rock:4,step:7,buf:[3,0],bufV:.7,rice:5,life:3,par:110,seed:74}];
+const LAST=LEVELS.length-1;
+LEVELS.forEach(l=>{l.L=LEN;l.slope=lerp(...SLOPE,(l.alt-LEVELS[0].alt)/(LEVELS[LAST].alt-LEVELS[0].alt))});
 const ING=[['มะละกอ','#7dbb42'],['พริก','#d92b2b'],['มะนาว','#b6d93a'],['มะเขือเทศ','#f0522d'],['กระเทียม','#fff3dc']];
 const ICON=[
  '<path d="M12 3c5 3 7 9 5 14s-9 5-11 0S7 5 12 3z" fill="#7dbb42"/><path d="M12 7c3 3 4 7 2 10s-6 1-6-2 1-6 4-8z" fill="#ffb04a"/>',
@@ -127,9 +141,9 @@ function build(n){
  // ของบนทาง
  const free=s=>!rests.some(r=>Math.abs(r-s)<9)&&s>22&&s<L-16,put=(type,o,s,x,y,e={})=>{place(o,s,x,y);world.add(o);objs.push({type,o,s,x,y,...e})};
  const used=[];ING.forEach((_,i)=>{let s=Math.round(L*(i+.75)/5.6);while(!free(s))s++;used.push(s);put('ing',ingObj(i),s,(q()<.5?-1:1)*(1+q()*1.6),1.1,{i})});
- let k=0;for(let s=26;s<L-16;s+=11+q()*7){if(!free(s)||used.some(u=>Math.abs(u-s)<5))continue;k++;const x=(q()-.5)*5;
-  if(k%5===2)put('rice',rice(),s,x,1);else if(k%9===4)put('yadom',yadom(),s,x,1);
-  else if(n>0&&k%4===3||n===0&&k%6===5)put('buf',buffalo(),s,0,0,{ph:q()*6});
+ let k=0;for(let s=26;s<L-16;s+=lv.step+q()*7){if(!free(s)||used.some(u=>Math.abs(u-s)<5))continue;k++;const x=(q()-.5)*5;
+  if(k%lv.rice===2)put('rice',rice(),s,x,1);else if(k%9===4)put('yadom',yadom(),s,x,1);
+  else if(k%lv.buf[0]===lv.buf[1])put('buf',buffalo(),s,0,0,{ph:q()*6});
   else{const o=mesh(stoneG,stoneM);o.scale.set(1.05,.85,.9);put('stone',o,s,x,.4)}}
  sun.shadow.needsUpdate=true;
  // แผนที่เล็ก
@@ -153,21 +167,27 @@ const TUNE=[0,2,4,2,5,4,2,0,1,2,4,5,7,5,4,2,4,5,7,9,7,5,4,5,4,2,1,2,0,-1,0,0],SC
 function music(){if(!AC||AC.state!=='running')return;if(nextN<AC.currentTime)nextN=AC.currentTime+.05;while(nextN<AC.currentTime+.12){const n=TUNE[beat%TUNE.length],f=SC[(n+10)%5]*2**(Math.floor((n+10)/5)-2)*(beat%64<32?1:1);ranat(f,nextN-AC.currentTime,.055);if(beat%2===0)ranat(f/2,nextN-AC.currentTime,.05);if(beat%8===0)tone(98,nextN-AC.currentTime,.3,.13);beat++;nextN+=G.tired?.13:G.turbo>0?.15:.21}}
 
 /* ---------- เกม ---------- */
-let sel=clamp(store.get('sel',0),0,2);
-const G={mode:'menu',s:0,x:0,tx:0,v:0,pow:100,hold:false,tired:false,turbo:0,time:0,falls:0,got:[],roll:0,step:0,side:0,face:0,shake:0,rockT:6,inRest:-1,winT:0,flash:0};
+// open = ด่านสูงสุดที่ปลดล็อก  rec[ด่าน] = {t:เวลาดีที่สุด, s:ดาวมากที่สุด}
+const rec=store.get('rec',null)??(b=>b[0]?{0:{t:b[0],s:1}}:{})(store.get('best',{})); // เก็บสถิติเนินแรกจากเวอร์ชัน 3 ด่าน
+let open=clamp(store.get('open',rec[0]?1:0),0,LAST),sel=clamp(store.get('sel',0),0,open);
+const G={mode:'menu',s:0,x:0,tx:0,v:0,pow:100,hold:false,tired:false,turbo:0,time:0,falls:0,got:[],roll:0,step:0,side:0,face:0,shake:0,rockT:6,inRest:-1,winT:0,flash:0,top:0};
 let sayT=0,sayCd=0;const say=(t,d=1.5)=>{$('say').textContent=t;$('say').classList.add('on');sayT=d;sayCd=5};
 const pick=a=>a[Math.random()*a.length|0];
 const LINE={push:['ฮึบ!','เอ้า ฮุยเลฮุย!','ใครใช้ให้เข็นวะ','หลังจะหัก','อีกนิดเดียว…มั้ง','ไม่น่ารับปากเลย','หนักกว่าหนี้อีก'],tired:['ไม่ไหวแล้วโว้ย!','ครกกูววว!','กลับมาก่อนนน!'],hit:['โอ๊ย!','เจ็บนะเว้ย!','มองทางหน่อย!'],rest:['ค่อยยังชั่ว','ขอพักแป๊บ','ลมเย็นดีแท้'],slip:['ไหลแล้ว ๆ','เข็นต่อเร็ว!']};
-function reset(){Object.assign(G,{s:0,x:0,tx:0,v:0,pow:100,hold:false,tired:false,turbo:0,time:0,falls:0,got:[],side:0,face:0,shake:0,rockT:6,inRest:-1,winT:0});rocks.forEach(r=>world.remove(r.o));rocks=[];objs.forEach(o=>{o.done=false;o.o.visible=true});krok.rotation.set(0,0,0);krokSpin.position.set(0,RAD,0);man.position.set(0,0,0);hudIng()}
+function reset(){Object.assign(G,{s:0,x:0,tx:0,v:0,pow:100,hold:false,tired:false,turbo:0,time:0,falls:0,got:[],side:0,face:0,shake:0,rockT:6,inRest:-1,winT:0,top:0});rocks.forEach(r=>world.remove(r.o));rocks=[];objs.forEach(o=>{o.done=false;o.o.visible=true});krok.rotation.set(0,0,0);krokSpin.position.set(0,RAD,0);man.position.set(0,0,0);hudIng();hudLife()}
 const hudIng=()=>[...$('ing').children].forEach((e,i)=>e.classList.toggle('on',G.got.includes(i)));
-const show=id=>['menu','paused','end','hud'].forEach(k=>$(k).hidden=!(k===id||k==='hud'&&(id==='paused')));
+const krokSvg='<svg viewBox="0 0 24 24"><path d="M3 4h18l-2 8c-1 3-3 4-3 6l2 3H6l2-3c0-2-2-3-3-6z" fill="#6d727c" stroke="#1c2550" stroke-width="1.500" stroke-linejoin="round"/></svg>';
+const hudLife=()=>{const n=lv.life-G.falls;$('life').setAttribute('aria-label',`ครกหลุดมือได้อีก ${n} ครั้ง`);$('life').innerHTML=Array.from({length:lv.life},(_,i)=>krokSvg.replace('<svg',i<n?'<svg':'<svg class="x"')).join('')};
+const show=id=>['menu','paused','end','share','hud'].forEach(k=>$(k).hidden=!(k===id||k==='hud'&&(id==='paused')));
 const fmt=t=>`${t/60|0}:${String(t%60|0).padStart(2,'0')}`;
-function menu(){G.mode='menu';build(sel);reset();show('menu');$('say').classList.remove('on');const b=store.get('best',{});$('best').textContent=b[sel]?`สถิติ${LEVELS[sel].name} ${fmt(b[sel])} นาที`:'งานหนักที่ใคร ๆ ก็พูดถึง แต่ไม่มีใครอยากทำ';
- $('lv').innerHTML=LEVELS.map((l,i)=>`<button aria-pressed="${i===sel}" data-i="${i}" id="lv${i}">${l.name}<small>${l.L} เมตร</small></button>`).join('')}
-function start(){audio();store.set('sel',sel);if(LEVELS[sel]!==lv)build(sel);reset();G.mode='play';show('hud');snapCam=true;say('เอ้า ฮึบ!')}
+const lockSvg='<svg viewBox="0 0 24 24" width="20" height="20"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.500"/></svg>';
+function menu(){G.mode='menu';build(sel);reset();show('menu');$('say').classList.remove('on');const l=LEVELS[sel],b=rec[sel];
+ $('ln').textContent=l.name;$('hl').textContent=l.life;$('li').textContent=`${l.prov} สูง ${l.alt.toLocaleString('en')} ม.`;$('lb').textContent=b?`สถิติ ${fmt(b.t)} นาที`:'ยังไม่เคยถึงยอด';
+ $('lv').innerHTML=LEVELS.map((l,i)=>i>open?`<button disabled aria-label="ด่าน ${i+1} ${l.name} ยังล็อกอยู่">${lockSvg}</button>`:`<button aria-pressed="${i===sel}" data-i="${i}" id="lv${i}" aria-label="ด่าน ${i+1} ${l.name} ${rec[i]?.s||0} ดาว">${i+1}<small>${[0,1,2].map(k=>`<i class="${k<(rec[i]?.s||0)?'on':''}">★</i>`).join('')}</small></button>`).join('')}
+function start(){audio();store.set('sel',sel);if(LEVELS[sel]!==lv)build(sel);reset();G.mode='play';shot=null;show('hud');snapCam=true;say('เอ้า ฮึบ!')}
 $('lv').onclick=e=>{const b=e.target.closest('button');if(b){sel=+b.dataset.i;menu();$('lv'+sel).focus({preventScroll:true})}};
 $('go').onclick=start;$('again').onclick=start;$('home').onclick=menu;$('quit').onclick=menu;
-$('next').onclick=()=>{sel=(sel+1)%3;start()};
+$('next').onclick=()=>{if(G.mode==='win'){if(sel===LAST)return menu();sel++}start()};
 const pause=()=>{if(G.mode==='play'){G.mode='pause';G.hold=false;show('paused');grind&&(grind.gain.value=0)}};
 $('pause').onclick=pause;$('resume').onclick=()=>{audio();G.mode='play';show('hud')};
 const muteL=()=>$('mute').textContent=muted?'เปิดเสียง':'ปิดเสียง';muteL();$('mute').onclick=()=>{muted=!muted;store.set('mute',muted);if(master)master.gain.value=muted?0:.5;muteL()};
@@ -179,7 +199,7 @@ $('c').addEventListener('pointerdown',e=>{if(G.mode!=='play')return;audio();pres
 $('c').addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;G.tx=clamp(G.tx+(e.clientX-px)/Math.min(innerWidth,560)*9,-2.8,2.8);px=e.clientX});
 const up=e=>{if(e.pointerId===pid){pid=null;G.hold=false}};for(const t of['pointerup','pointercancel','lostpointercapture'])$('c').addEventListener(t,up);
 $('c').addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='p')return G.mode==='pause'?$('resume').click():pause();if(G.mode!=='play'||e.repeat)return;keys[e.code]=1;if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();audio();press();G.hold=true}});
+addEventListener('keydown',e=>{if(!$('share').hidden){if(e.key==='Escape')closeShare();return}if(e.key==='Escape'||e.key==='p')return G.mode==='pause'?$('resume').click():pause();if(G.mode!=='play'||e.repeat)return;keys[e.code]=1;if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();audio();press();G.hold=true}});
 addEventListener('keyup',e=>{keys[e.code]=0;if(['Space','ArrowUp','KeyW'].includes(e.code))G.hold=false});
 addEventListener('blur',()=>{G.hold=false;for(const k in keys)keys[k]=0});
 
@@ -200,11 +220,11 @@ function step(dt){
   G.v+=(vt-G.v)*Math.min(1,r*dt);
   G.x+=(G.tx-G.x)*Math.min(1,5*dt);
   if(pushing&&sayCd<=0&&Math.random()<dt*.35)say(pick(LINE.push));
-  if(G.pow<=0){G.pow=0;G.tired=true;G.falls++;say(pick(LINE.tired),2);sfx.fail();navigator.vibrate&&navigator.vibrate(120)}
+  if(G.pow<=0){G.pow=0;G.tired=true;G.falls++;hudLife();say(pick(LINE.tired),2);sfx.fail();navigator.vibrate&&navigator.vibrate(120);if(G.falls>=lv.life)return lose()}
  }
- G.pow=clamp(G.pow,0,100);G.s=Math.max(0,G.s+G.v*dt);if(G.s===0&&G.v<0)G.v=0;
+ G.pow=clamp(G.pow,0,100);G.s=Math.max(0,G.s+G.v*dt);G.top=Math.max(G.top,G.s);if(G.s===0&&G.v<0)G.v=0;
  // ชนของ
- for(const o of objs){if(o.done)continue;if(o.type==='buf'){o.ox=o.x;o.x=Math.sin(G.time*.45+o.ph)*2.4}
+ for(const o of objs){if(o.done)continue;if(o.type==='buf'){o.ox=o.x;o.x=Math.sin(G.time*lv.bufV+o.ph)*2.4}
   const ds=o.s-G.s,dx=Math.abs(o.x-G.x);if(Math.abs(ds)>3)continue;
   if(o.type==='stone'||o.type==='buf'){if(ds>-.6&&ds<1.75&&dx<(o.type==='buf'?1.95:1.7)&&G.v>.05){G.s=Math.min(G.s,o.s-1.75>0&&ds>.8?o.s-1.75:G.s);hurt(3.2,9);if(o.type==='buf')sfx.moo()}}
   else if(Math.abs(ds)<1.5&&dx<1.55&&!G.tired){o.done=true;o.o.visible=false;sfx.get();puff(P(o.s,o.x,1.2),10,'#ffd75e');
@@ -216,17 +236,61 @@ function step(dt){
  if(G.s>=lv.L){win()}
 }
 const starSvg=on=>`<svg width="46" height="46" viewBox="0 0 24 24"><path d="M12 2l3 6.600 7.200.8-5.400 4.800 1.500 7.100L12 17.700 5.700 21.300l1.500-7.100L1.800 9.400 9 8.600z" fill="${on?'#ffc53d':'#e6d3ab'}" stroke="${on?'#c4552a':'#d3bd90'}" stroke-linejoin="round"/></svg>`;
-function win(){G.mode='win';G.s=lv.L+5;G.x=0;G.hold=false;G.v=0;G.winT=0;$('say').classList.remove('on');sfx.win();const b=store.get('best',{});const rec=!b[sel]||G.time<b[sel];if(rec){b[sel]=G.time;store.set('best',b)}
- const n=G.got.length,stars=1+(n===5)+(G.time<=lv.par);
- $('stars').innerHTML=[0,1,2].map(i=>starSvg(i<stars)).join('');$('et').textContent=n===5?'ถึงยอด ได้ส้มตำครบเครื่อง':n?'ถึงยอด แต่ส้มตำขาดเครื่อง':'ถึงยอด มีแต่ครกเปล่า';
- $('es').textContent=rec?'สถิติใหม่ของคุณ':G.time>lv.par?`อยากได้ดาวเวลา ต้องไม่เกิน ${fmt(lv.par)} นาที`:'เข็นเก่งจนครกยังงง';
- $('e1').textContent=fmt(G.time);$('e2').textContent=G.falls+' ครั้ง';$('e3').textContent=n+'/5';$('next').textContent=sel<2?'เข็นลูกต่อไป':'กลับไปเริ่มเนินแรก';
- setTimeout(()=>{if(G.mode==='win')show('end')},2200);show('none')}
+let result=null,shot=null; // ผลรอบล่าสุด กับภาพฉากสำหรับหน้าแชร์
+function finish(mode,r,label){G.mode=mode;G.hold=false;G.winT=0;result={name:lv.name,n:sel+1,time:fmt(G.time),ing:G.got.length,...r};
+ $('stars').hidden=mode!=='win';$('stars').innerHTML=[0,1,2].map(i=>starSvg(i<r.stars)).join('');$('et').textContent=r.head;$('es').textContent=r.sub;
+ $('e1').textContent=result.time;$('e2').textContent=r.stat[1];$('e2t').textContent=r.stat[0];$('e3').textContent=G.got.length+'/5';
+ $('next').textContent=label;$('again').hidden=mode!=='win';
+ setTimeout(()=>{if(G.mode===mode&&result&&$('share').hidden&&$('menu').hidden){if(!shot)snap();show('end');$('next').focus({preventScroll:true})}},2200);show('none')}
+function win(){G.s=lv.L+5;G.x=0;G.v=0;$('say').classList.remove('on');sfx.win();
+ const n=G.got.length,stars=1+(n===5)+(G.time<=lv.par),b=rec[sel],best=!b||G.time<b.t,all=sel===LAST;
+ rec[sel]={t:best?G.time:b.t,s:Math.max(stars,b?.s||0)};store.set('rec',rec);if(!all&&open<=sel){open=sel+1;store.set('open',open)}
+ finish('win',{win:true,stars,head:all?'พิชิตอินทนนท์ ยอดสูงสุดในไทย!':`ถึงยอด${lv.name}แล้ว!`,
+  sub:n<5?`ส้มตำยังขาดเครื่องอีก ${5-n} อย่าง`:G.time>lv.par?`อยากได้ดาวเวลา ต้องไม่เกิน ${fmt(lv.par)} นาที`:best&&b?'สถิติใหม่ของคุณ':'เข็นเก่งจนครกยังงง',stat:['ครกหลุดมือ',G.falls+' ครั้ง']},
+  all?'กลับไปเลือกดอย':`ดอยต่อไป ${LEVELS[sel+1].name}`)}
+function lose(){const left=Math.max(1,Math.ceil(lv.L-G.top)),far=lv.L-left;
+ finish('lose',{win:false,stars:0,head:left<=40?'อีกนิดเดียวแท้ ๆ':pick(['ครกหนีกลับบ้านแล้ว','ครกไม่รอใคร','เข็นครกขึ้นภูเขา มันยากอย่างนี้นี่เอง']),sub:`อีก ${left} เมตรจะถึงยอด${lv.name}`,stat:['ไปได้ไกล',far+' ม.']},'เข็นใหม่')}
+
+/* ---------- หน้าแชร์: วาดรูป 1080x1350 ในเครื่องผู้เล่น ไม่ส่งข้อมูลไปไหน ---------- */
+const URL_='https://games.pskpro.com/khen-khrok/', PW=1080, PH=1350, SH=900;
+function snap(w=PW,h=SH){const g=G,won=g.mode==='win',s=g.s;
+ const p=won?P(s,0).add(V(6.6,2.5,.4)):P(s+5.2,g.x*.3+3.4,2.9),l=P(s,g.x).add(V(0,won?1.25:1.15,won?.7:.5));
+ R.setPixelRatio(1);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=48;cam.updateProjectionMatrix();cam.position.copy(p);cam.lookAt(l);sky.position.copy(p);
+ R.render(scene,cam);shot=document.createElement('canvas');shot.width=w;shot.height=h;shot.getContext('2d').drawImage(R.domElement,0,0,w,h);
+ size();pose(0);R.render(scene,cam);return shot}
+async function poster(r){await Promise.all(['600 40px Mitr','500 40px Mitr','400 40px Chonburi'].map(f=>document.fonts.load(f,'ครก Ab1'))).catch(()=>{});
+ const c=document.createElement('canvas');c.width=PW;c.height=PH;const x=c.getContext('2d'),ink='#1c2550',mid=PW/2;
+ const txt=(s,y,px,font,col=ink,max=PW-120,cx=mid)=>{do x.font=font.replace('$',px);while(x.measureText(s).width>max&&(px-=2)>20);x.fillStyle=col;x.fillText(s,cx,y)};
+ x.textAlign='center';x.textBaseline='alphabetic';x.drawImage(shot,0,0);
+ x.lineJoin='round';x.font='400 76px Chonburi,serif';x.strokeStyle='#fff6e2';x.lineWidth=16;x.strokeText('เข็นครกขึ้นภูเขา',mid,116);txt('เข็นครกขึ้นภูเขา',116,76,'400 $px Chonburi,serif');
+ x.fillStyle='#fff6e2';x.beginPath();x.moveTo(0,SH-20);x.lineTo(PW,SH-90);x.lineTo(PW,PH);x.lineTo(0,PH);x.fill();
+ const tag=`ด่าน ${r.n}  ${r.name}`;x.font='600 40px Mitr,sans-serif';const tw=x.measureText(tag).width+72;x.fillStyle=r.win?'#c4552a':ink;x.beginPath();x.roundRect?x.roundRect(mid-tw/2,SH-98,tw,72,36):x.rect(mid-tw/2,SH-98,tw,72);x.fill();txt(tag,SH-48,40,'600 $px Mitr,sans-serif','#fff');
+ let y=SH+62;
+ if(r.win){const p=new Path2D('M12 2l3 6.600 7.200.8-5.400 4.800 1.500 7.100L12 17.700 5.700 21.300l1.500-7.100L1.800 9.400 9 8.600z');for(let i=0;i<3;i++){x.save();x.translate(mid+(i-1)*104-44,SH-12);x.scale(3.7,3.7);x.fillStyle=i<r.stars?'#ffc53d':'#e6d3ab';x.strokeStyle=i<r.stars?'#c4552a':'#d3bd90';x.lineWidth=1;x.fill(p);x.stroke(p);x.restore()}y=SH+146}
+ txt(r.head,y,66,'400 $px Chonburi,serif',r.win?ink:'#d92b2b');txt(r.sub,y+58,38,'500 $px Mitr,sans-serif');
+ [['เวลา',r.time],r.stat,['เครื่องส้มตำ',r.ing+'/5']].forEach(([a,b],i)=>{const cx=mid+(i-1)*320;txt(b,1220,58,'600 $px Mitr,sans-serif',ink,300,cx);txt(a,1144,30,'500 $px Mitr,sans-serif','#6b5a48',300,cx)});
+ x.fillStyle=ink;x.fillRect(0,1262,PW,88);txt('games.pskpro.com/khen-khrok',1320,40,'600 $px Mitr,sans-serif','#ffc53d');
+ return new Promise(ok=>c.toBlob(ok,'image/jpeg',.9))}
+let file=null,pic='';
+const shareText=r=>r.win?`เข็นครกขึ้น${r.name}สำเร็จ! ได้ ${r.stars} ดาว ใช้เวลา ${r.time} นาที ใครเข็นไวกว่านี้มาแข่งกัน`:`เข็นครกขึ้น${r.name}ไม่ไหว ${r.sub} ใครเข็นถึงมาช่วยที`;
+async function openShare(){if(!result)return;if(!shot)snap();const r=result;file=null;$('pic').removeAttribute('src');$('pic').alt=`${r.head} ${r.sub}`;$('smsg').textContent='กำลังวาดรูป…';for(const i of['sgo','save'])$(i).disabled=true;show('share');
+ const b=await poster(r);if(r!==result||!b)return;URL.revokeObjectURL(pic);pic=URL.createObjectURL(b);$('pic').src=pic;$('smsg').textContent='';
+ file=new File([b],`khen-khrok-${r.n}.jpg`,{type:'image/jpeg'});for(const i of['sgo','save'])$(i).disabled=false;$('sgo').focus({preventScroll:true})}
+const closeShare=()=>{show('end');$('shr').focus({preventScroll:true})};
+const copy=async()=>{const s=shareText(result)+'\n'+URL_;try{await navigator.clipboard.writeText(s);return true}catch{const a=document.createElement('textarea');a.value=s;a.style.cssText='position:fixed;opacity:0;user-select:text;-webkit-user-select:text';document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}};
+const save=()=>{const a=document.createElement('a');a.href=pic;a.download=file.name;document.body.append(a);a.click();a.remove()};
+$('shr').onclick=openShare;$('sx').onclick=closeShare;
+$('save').onclick=()=>{save();$('smsg').textContent='ถ้ารูปไม่ลงเครื่อง ให้กดค้างที่รูปแล้วเลือกบันทึก'};
+$('copy').onclick=async()=>{$('smsg').textContent=await copy()?'คัดลอกข้อความและลิงก์แล้ว':'คัดลอกไม่ได้ ลิงก์คือ '+URL_};
+$('sgo').onclick=async()=>{const d={files:[file],text:shareText(result)+'\n'+URL_};
+ try{if(navigator.canShare?.(d))await navigator.share(d);else if(navigator.share)await navigator.share({text:shareText(result),url:URL_});
+  else{save();$('smsg').textContent=await copy()?'บันทึกรูปและคัดลอกลิงก์แล้ว นำไปวางโพสต์ได้เลย':'บันทึกรูปแล้ว นำไปโพสต์ได้เลย'}}
+ catch(e){if(e.name!=='AbortError')$('smsg').textContent='เปิดเมนูแชร์ไม่ได้ ลองบันทึกรูปหรือคัดลอกลิงก์แทน'}};
 
 /* ---------- วาดทุกเฟรม ---------- */
 let snapCam=true;const cp=V(0,0,0),cl=V(0,0,0),tmp=V(0,0,0);let clock=0;
 function pose(dt){
- clock+=dt;const g=G,play=g.mode==='play',won=g.mode==='win',mv=play?g.v:0;
+ clock+=dt;const g=G,play=g.mode==='play',won=g.mode==='win',lost=g.mode==='lose';if(lost){g.winT+=dt;g.v+=((g.winT<1.7&&g.s>1?-9:0)-g.v)*Math.min(1,2.5*dt);g.s=Math.max(0,g.s+g.v*dt);if(g.winT>.55&&!shot&&dt)snap()}const mv=play||lost?g.v:0;
  place(hero,g.s,g.x);g.roll-=mv*dt/RAD;krokSpin.rotation.x=g.roll;
  g.side+=((g.tired?1:0)-g.side)*Math.min(1,6*dt);g.step+=(Math.abs(mv)*2.1+(play&&g.hold?2:0))*dt;
  const sw=Math.sin(g.step*1.6),push=play&&g.hold&&!g.tired;
@@ -242,7 +306,7 @@ function pose(dt){
  else{krok.rotation.z=0;krokSpin.position.y=RAD;poundS.visible=false}
  if(push&&Math.random()<dt*9)puff(hero.localToWorld(tmp.set((Math.random()-.5)*.8,.1,2.3)).clone());
  for(const d of dust)if(d.t>0){d.t-=dt;d.v.y-=5*dt;d.m.position.addScaledVector(d.v,dt);d.m.scale.setScalar(Math.max(.01,d.t*1.8));if(d.t<=0)d.m.visible=false}
- for(const o of objs){if(o.done||Math.abs(o.s-g.s)>120)continue;if(o.type==='buf'){place(o.o,o.s,o.x);o.o.rotation.x=0;const dir=Math.cos(g.time*.45+o.ph)>0;o.o.rotation.y+=dir?0:Math.PI;o.o.userData.legs.forEach((l,i)=>l.rotation.z=Math.sin(clock*4+(i%3?0:3))*.3);o.o.userData.h.rotation.z=Math.sin(clock*1.6)*.1}else if(o.type!=='stone'){o.o.position.y=at(H,o.s)+o.y+Math.sin(clock*3+o.s)*.14;o.o.rotation.set(0,clock*1.6,0)}}
+ for(const o of objs){if(o.done||Math.abs(o.s-g.s)>120)continue;if(o.type==='buf'){place(o.o,o.s,o.x);o.o.rotation.x=0;const dir=Math.cos(g.time*lv.bufV+o.ph)>0;o.o.rotation.y+=dir?0:Math.PI;o.o.userData.legs.forEach((l,i)=>l.rotation.z=Math.sin(clock*4+(i%3?0:3))*.3);o.o.userData.h.rotation.z=Math.sin(clock*1.6)*.1}else if(o.type!=='stone'){o.o.position.y=at(H,o.s)+o.y+Math.sin(clock*3+o.s)*.14;o.o.rotation.set(0,clock*1.6,0)}}
  for(const r of rocks){r.o.position.copy(P(r.s,r.x,.8+Math.abs(Math.sin(r.s*.55))*.7));r.o.rotation.x=r.s*1.1;if(Math.random()<dt*7)puff(P(r.s,r.x,.2))}
  // กล้อง
  const sl=at(S,g.s+2),tall=innerWidth<innerHeight;let p,l,k=calm?20:5;
@@ -251,10 +315,10 @@ function pose(dt){
  else{const back=(tall?7.6:7)+g.side*3.5;if(g.tired)k=9;p=P(g.s-back,g.x*.55,0);p.y=Math.max(p.y+3.1,at(H,g.s)+4.1-sl*back*.55);l=P(g.s+5.5,g.x*.35,1.1)}
  if(snapCam){cp.copy(p);cl.copy(l);snapCam=false}else{const f=1-Math.exp(-k*dt);cp.lerp(p,f);cl.lerp(l,f)}
  cam.position.copy(cp);g.shake=Math.max(0,g.shake-dt);if(g.shake)cam.position.add(V((Math.random()-.5)*g.shake,(Math.random()-.5)*g.shake,0));cam.lookAt(cl);
- sky.position.copy(cam.position);setDay(Math.min(1,g.s/lv.L)*(.55+sel*.22));
+ sky.position.copy(cam.position);setDay(sel/LAST*.45+Math.min(1,g.s/lv.L)*.5);
  sun.target.position.copy(hero.position);sun.position.copy(hero.position).add(V(-26,44,8));
  // HUD
- if(play||won){$('dist').textContent=`${Math.min(lv.L,g.s|0)}/${lv.L} ม.`;$('time').textContent=fmt(g.time);const top=at(H,lv.L),d=$('dot');d.setAttribute('cx',g.s/lv.L*292+4);d.setAttribute('cy',46-at(H,g.s)/top*38-3);
+ if(play||won||lost){$('dist').textContent=`${Math.min(lv.L,g.s|0)}/${lv.L} ม.`;$('time').textContent=fmt(g.time);const top=at(H,lv.L),d=$('dot');d.setAttribute('cx',g.s/lv.L*292+4);d.setAttribute('cy',46-at(H,g.s)/top*38-3);
   const f=$('fill');f.style.width=Math.max(6,g.pow)+'%';f.className=g.turbo>0?'turbo':g.pow<28||g.tired?'low':'';
   const near=rocks.some(r=>!r.hit&&r.s-g.s<40&&r.s>g.s);
   $('tip').textContent=g.tired?'รัวนิ้วเร็ว! ครกกลิ้งแล้ว':near?'หินร่วง หลบ!':g.inRest>=0&&g.pow<95?'ปล่อยมือ พักเติมแรงในศาลา':g.turbo>0?'พลังยาดม เข็นฟรีไม่เปลืองแรง':g.pow<28&&g.hold?'แรงจะหมด ปล่อยพักก่อน':g.time<5?'กดค้างเพื่อเข็น เลื่อนนิ้วเพื่อหลบ':''}
@@ -267,8 +331,8 @@ function size(){const w=innerWidth,h=innerHeight;R.setPixelRatio(dpr);R.setSize(
 let last=0,slow=0;function frame(t){if(!window.krokStop)requestAnimationFrame(frame);const raw=(t-last)/1000;last=t;const dt=clamp(raw,0,.05);
  if(raw>.03&&raw<.2){if(++slow>70&&dpr>1){dpr=Math.max(1,dpr-.4);slow=0;size()}}else slow=Math.max(0,slow-1);
  if(G.mode==='pause'){R.render(scene,cam);return}if(G.mode==='play')step(dt);pose(dt);if(G.mode!=='menu')music();R.render(scene,cam)}
-window.krok={G,step,pose,start,menu,draw:()=>R.render(scene,cam),pick:n=>{sel=n},get objs(){return objs},get rocks(){return rocks},get rests(){return rests},get slope(){return at(S,G.s)}};
-const boot=d=>{if(d&&d.sel!=null)sel=clamp(d.sel|0,0,2);menu();if(d&&d.s>0){reset();Object.assign(G,{s:d.s,time:d.time,falls:d.falls,got:d.got||[],pow:100,mode:'pause'});objs.forEach(o=>{if(o.type==='ing'&&G.got.includes(o.i)){o.done=true;o.o.visible=false}});hudIng();show('paused');G.mode='play';pose(.01);G.mode='pause'}
+window.krok={G,LEVELS,snap,win,lose,step,pose,start,menu,draw:()=>R.render(scene,cam),pick:n=>{sel=n},get objs(){return objs},get rocks(){return rocks},get rests(){return rests},get slope(){return at(S,G.s)}};
+const boot=d=>{if(d&&d.sel!=null)sel=clamp(d.sel|0,0,open);menu();if(d&&d.s>0){reset();Object.assign(G,{s:d.s,time:d.time,falls:d.falls,got:d.got||[],pow:100,mode:'pause'});objs.forEach(o=>{if(o.type==='ing'&&G.got.includes(o.i)){o.done=true;o.o.visible=false}});hudIng();show('paused');G.mode='play';pose(.01);G.mode='pause'}
  $('load').remove();requestAnimationFrame(t=>{last=t;frame(t)})};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({sel,...(G.mode==='play'||G.mode==='pause'?{s:G.s,time:G.time,falls:G.falls,got:G.got}:{})}));
 hot?.ready?hot.ready(boot):boot(hot?.data??{});
