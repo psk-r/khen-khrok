@@ -90,12 +90,13 @@ h1{font:400 clamp(34px,min(12.5vw,6.4vh),76px)/1.12 Chonburi,Mitr,serif;margin:0
 .two button{background:#f1dfba;border-radius:14px;font-size:16px}
 .two .sh{background:var(--gold);grid-column:1/-1;min-height:54px;font-size:18px}
 button:disabled{opacity:.6}
-#share{justify-content:flex-start;padding-top:calc(var(--t) + 14px);padding-bottom:calc(var(--b) + 14px)}
-#share .card{display:flex;flex-direction:column;flex:none;margin:auto 0;padding:14px}
-#pic{display:block;flex:none;width:min(100%,46vh);width:min(100%,46dvh);height:auto;aspect-ratio:4/5;margin:0 auto;border-radius:12px;background:#f1dfba;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
-#smsg{margin:6px 0 0;min-height:24px;text-align:center;font-size:15px}
-#share .go{margin-top:4px;flex:none}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
-.three button{background:#f1dfba;border-radius:14px;font-size:15px;padding:0 4px}
+#share{justify-content:flex-start;background:#141b3de0;padding-top:calc(var(--t) + 14px);padding-bottom:calc(var(--b) + 14px)}
+#share>div{width:100%;max-width:440px;flex:none;margin:auto 0}
+#pic{display:block;width:min(100%,54vh);width:min(100%,54dvh);height:auto;aspect-ratio:4/5;margin:0 auto;border-radius:18px;background:#2a3566;box-shadow:0 14px 40px #0008;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+#pic[src]{animation:pop .35s cubic-bezier(.2,.9,.3,1.2)}@keyframes pop{from{transform:translateY(26px) rotate(-2deg);opacity:0}}
+#smsg{margin:8px 0 4px;min-height:24px;text-align:center;font-size:15px;color:#fff6e2}
+#share .go{margin-top:4px}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.three button{background:#fff6e2;border-radius:14px;font-size:15px;padding:0 4px}
 #end{justify-content:flex-start}#end .card{margin-top:auto;flex:none}#again[hidden]+#home{grid-column:1/-1}
 #stars{display:flex;justify-content:center;gap:8px;margin-bottom:4px}
 dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;text-align:center}
@@ -122,7 +123,7 @@ dt{font-size:14px}dd{margin:0;font-size:25px;font-weight:600;line-height:1.2;fon
 <section id="end" class="scr" hidden><div class="card"><div id="stars"></div><h2 id="et" style="font:400 30px/1.25 Chonburi,Mitr,serif;margin:0;text-align:center;text-wrap:balance"></h2><p id="es" style="margin:2px 0 10px;text-align:center"></p>
   <dl><div><dt>เวลา</dt><dd id="e1"></dd></div><div><dt id="e2t"></dt><dd id="e2"></dd></div><div><dt>เครื่องส้มตำ</dt><dd id="e3"></dd></div></dl>
   <button class="go" id="next"></button><div class="two"><button class="sh" id="shr">แชร์ให้เพื่อนดู</button><button id="again">เข็นใหม่</button><button id="home">เลือกด่าน</button></div></div></section>
-<section id="share" class="scr veil" hidden><div class="card"><img id="pic" alt=""><p id="smsg" role="status"></p>
+<section id="share" class="scr veil" hidden><div><img id="pic" alt=""><p id="smsg" role="status"></p>
   <button class="go" id="sgo">แชร์รูปนี้</button><div class="three"><button id="save">บันทึกรูป</button><button id="copy">คัดลอกลิงก์</button><button id="sx">กลับ</button></div></div></section>
 
 <script src="three.min.js"></script>

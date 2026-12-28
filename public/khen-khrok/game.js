@@ -247,7 +247,7 @@ const fmt=t=>`${t/60|0}:${String(t%60|0).padStart(2,'0')}`;
 const wxOf={};
 // บรรทัดอากาศและช่วงเวลาน่าขึ้นในหน้าเลือกด่าน
 function wxText(){const ms=nowMs(),l=LEVELS[sel],h=wxOf[sel],M0=K.moonAt(ms,...l.pos),{rise,set}=K.sunTimes(ms,...l.pos),dark=ms<rise||ms>set,w=fakeW??K.now(h,ms),b=K.best(h,ms,...l.pos);
- $('wn').textContent=`ตอนนี้ ${K.clock(ms)} ${w?K.word(w):h===undefined?'กำลังดูอากาศ':'ไม่รู้อากาศ'} ${dark?`จันทร์${M0.waxing?'ข้างขึ้น':'ข้างแรม'} ${Math.round(M0.lit*100)}%`:`ตะวันตก ${K.clock(set)}`}`;
+ $('wn').textContent=`ตอนนี้ ${K.clock(ms)} ${w?K.word(w):h===undefined?'กำลังดูอากาศ':'ไม่รู้อากาศ'} ${dark?K.moonWord(M0):`ตะวันตก ${K.clock(set)}`}`;
  $('wb').textContent=b?`${b.bad?'ฝนน้อยสุด':'น่าขึ้นสุด'}${b.day} ${b.span} ${b.why}`:`ตะวันขึ้น ${K.clock(rise)} ตก ${K.clock(set)}`;$('wc').hidden=!h}
 async function wx(){const i=sel;wxText();const h=await K.load(...LEVELS[i].pos);wxOf[i]=h;if(i===sel){skyAt=0;if(G.mode==='menu')wxText()}}
 setInterval(()=>{if(G.mode==='menu')wxText()},3e4);
@@ -308,8 +308,13 @@ function step(dt){
  if(G.s>=lv.L){win()}
 }
 const starSvg=on=>`<svg width="46" height="46" viewBox="0 0 24 24"><path d="M12 2l3 6.600 7.200.8-5.400 4.800 1.500 7.100L12 17.700 5.700 21.300l1.500-7.100L1.800 9.400 9 8.600z" fill="${on?'#ffc53d':'#e6d3ab'}" stroke="${on?'#c4552a':'#d3bd90'}" stroke-linejoin="round"/></svg>`;
+// ข้อมูลฉากตอนจบรอบ สำหรับรูปแชร์
+const stamp=()=>{const ms=nowMs(),h=K.sunAt(ms,...lv.pos).alt,M0=K.moonAt(ms,...lv.pos),d=new Date(ms+252e5);
+ return{night:h<-1,at:G.mode==='win'?1:clamp(G.top/lv.L,.02,.98),prof:Array.from({length:101},(_,i)=>at(H,i/100*lv.L)/at(H,lv.L)),
+  info:`${lv.at}${lv.alt?` สูง ${lv.alt.toLocaleString('en')} ม.`:''}${lv.gk==='est'?'':` ทางจริงชัน${lv.gk==='max'?'สุด':''} ${Math.round(lv.grade)}%`}`,
+  when:`${d.getUTCDate()} ${'ม.ค. ก.พ. มี.ค. เม.ย. พ.ค. มิ.ย. ก.ค. ส.ค. ก.ย. ต.ค. พ.ย. ธ.ค.'.split(' ')[d.getUTCMonth()]} ${K.clock(ms)}${hasW?' '+K.word(W):''}${h<-1&&M0.alt>0?' '+K.moonWord(M0):''}`}};
 let result=null,shot=null; // ผลรอบล่าสุด กับภาพฉากสำหรับหน้าแชร์
-function finish(mode,r,label){G.mode=mode;G.hold=false;G.winT=0;result={name:lv.name,n:sel+1,time:fmt(G.time),ing:G.got.length,...r};
+function finish(mode,r,label){G.mode=mode;G.hold=false;G.winT=0;result={name:lv.name,place:lv.name,n:sel+1,time:fmt(G.time),ing:[...G.got],...r,...stamp()};
  $('stars').hidden=mode!=='win';$('stars').innerHTML=[0,1,2].map(i=>starSvg(i<r.stars)).join('');$('et').textContent=r.head;$('es').textContent=r.sub;
  $('e1').textContent=result.time;$('e2').textContent=r.stat[1];$('e2t').textContent=r.stat[0];$('e3').textContent=G.got.length+'/5';
  $('next').textContent=label;$('again').hidden=mode!=='win';
@@ -324,24 +329,37 @@ function lose(){const left=Math.max(1,Math.ceil(lv.L-G.top)),far=lv.L-left;
  finish('lose',{win:false,stars:0,head:left<=40?'อีกนิดเดียวแท้ ๆ':pick(['ครกหนีกลับบ้านแล้ว','ครกไม่รอใคร','เข็นครกขึ้นภูเขา มันยากอย่างนี้นี่เอง']),sub:`อีก ${left} เมตรจะถึง${lv.peak}`,stat:['ไปได้ไกล',far+' ม.']},'เข็นใหม่')}
 
 /* ---------- หน้าแชร์: วาดรูป 1080x1350 ในเครื่องผู้เล่น ไม่ส่งข้อมูลไปไหน ---------- */
-const URL_='https://games.pskpro.com/khen-khrok/', PW=1080, PH=1350, SH=900;
-function snap(w=PW,h=SH){const g=G,won=g.mode==='win',s=g.s;
+const URL_='https://games.pskpro.com/khen-khrok/', PW=1080, PH=1350, SH=980;
+function snap(w=PW,h=SH){const g=G,won=g.mode==='win',s=g.s;while(won&&g.winT<1.3)pose(.05); // รอให้ครกตั้งตรงก่อนถ่าย
  const p=won?P(s,0).add(V(6.6,2.5,.4)):P(s+5.2,g.x*.3+3.4,2.9),l=P(s,g.x).add(V(0,won?1.25:1.15,won?.7:.5));
  R.setPixelRatio(1);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=48;cam.updateProjectionMatrix();cam.position.copy(p);cam.lookAt(l);sky.position.copy(p);rainL.position.copy(p);
  R.render(scene,cam);shot=document.createElement('canvas');shot.width=w;shot.height=h;shot.getContext('2d').drawImage(R.domElement,0,0,w,h);
  size();pose(0);R.render(scene,cam);return shot}
-async function poster(r){await Promise.all(['600 40px Mitr','500 40px Mitr','400 40px Chonburi'].map(f=>document.fonts.load(f,'ครก Ab1'))).catch(()=>{});
- const c=document.createElement('canvas');c.width=PW;c.height=PH;const x=c.getContext('2d'),ink='#1c2550',mid=PW/2;
- const txt=(s,y,px,font,col=ink,max=PW-120,cx=mid)=>{do x.font=font.replace('$',px);while(x.measureText(s).width>max&&(px-=2)>20);x.fillStyle=col;x.fillText(s,cx,y)};
- x.textAlign='center';x.textBaseline='alphabetic';x.drawImage(shot,0,0);
- x.lineJoin='round';x.font='400 76px Chonburi,serif';x.strokeStyle='#fff6e2';x.lineWidth=16;x.strokeText('เข็นครกขึ้นภูเขา',mid,116);txt('เข็นครกขึ้นภูเขา',116,76,'400 $px Chonburi,serif');
- x.fillStyle='#fff6e2';x.beginPath();x.moveTo(0,SH-20);x.lineTo(PW,SH-90);x.lineTo(PW,PH);x.lineTo(0,PH);x.fill();
- const tag=`ด่าน ${r.n}  ${r.name}`;x.font='600 40px Mitr,sans-serif';const tw=x.measureText(tag).width+72;x.fillStyle=r.win?'#c4552a':ink;x.beginPath();x.roundRect?x.roundRect(mid-tw/2,SH-98,tw,72,36):x.rect(mid-tw/2,SH-98,tw,72);x.fill();txt(tag,SH-48,40,'600 $px Mitr,sans-serif','#fff');
- let y=SH+62;
- if(r.win){const p=new Path2D('M12 2l3 6.600 7.200.8-5.400 4.800 1.500 7.100L12 17.700 5.700 21.300l1.500-7.100L1.800 9.400 9 8.600z');for(let i=0;i<3;i++){x.save();x.translate(mid+(i-1)*104-44,SH-12);x.scale(3.7,3.7);x.fillStyle=i<r.stars?'#ffc53d':'#e6d3ab';x.strokeStyle=i<r.stars?'#c4552a':'#d3bd90';x.lineWidth=1;x.fill(p);x.stroke(p);x.restore()}y=SH+146}
- txt(r.head,y,66,'400 $px Chonburi,serif',r.win?ink:'#d92b2b');txt(r.sub,y+58,38,'500 $px Mitr,sans-serif');
- [['เวลา',r.time],r.stat,['เครื่องส้มตำ',r.ing+'/5']].forEach(([a,b],i)=>{const cx=mid+(i-1)*320;txt(b,1220,58,'600 $px Mitr,sans-serif',ink,300,cx);txt(a,1144,30,'500 $px Mitr,sans-serif','#6b5a48',300,cx)});
- x.fillStyle=ink;x.fillRect(0,1262,PW,88);txt('games.pskpro.com/khen-khrok',1320,40,'600 $px Mitr,sans-serif','#ffc53d');
+const icons=Promise.all(ICON.map(p=>new Promise(ok=>{const m=new Image();m.onload=()=>ok(m);m.onerror=()=>ok(null);m.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 24 24">${p}</svg>`)})));
+// ขอบบนของแผ่นล่างคือรูปทางขึ้นของด่านนั้น เส้นทึบ = ทางที่เข็นผ่านแล้ว
+async function poster(r){const[ic]=await Promise.all([icons,...['600 40px Mitr','500 40px Mitr','400 40px Chonburi'].map(f=>document.fonts.load(f,'ครก Ab1').catch(()=>{}))]);
+ const c=document.createElement('canvas');c.width=PW;c.height=PH;const x=c.getContext('2d'),L=64,Rt=PW-64,TH='400 $px Chonburi,serif',B='600 $px Mitr,sans-serif',Md='500 $px Mitr,sans-serif';
+ const paper=r.night?'#1c2550':'#fff6e2',ink=r.night?'#fff6e2':'#1c2550',soft=r.night?'#b9c1e6':'#6b5a48',clay=r.night?'#ff8a5c':'#c4552a',red=r.night?'#ff8f7a':'#d92b2b';
+ const txt=(s,X,y,px,font,col,max=Rt-L,al='left')=>{x.textAlign=al;do x.font=font.replace('$',px);while(x.measureText(s).width>max&&(px-=2)>20);x.fillStyle=col;x.fillText(s,X,y);return x.measureText(s).width};
+ const pill=(X,y,w,h,col)=>{x.fillStyle=col;x.beginPath();x.moveTo(X+h/2,y);x.arcTo(X+w,y,X+w,y+h,h/2);x.arcTo(X+w,y+h,X,y+h,h/2);x.arcTo(X,y+h,X,y,h/2);x.arcTo(X,y,X+w,y,h/2);x.fill()};
+ x.lineJoin=x.lineCap='round';x.drawImage(shot,0,0);
+ // หัวรูป
+ const g=x.createLinearGradient(0,0,0,300);g.addColorStop(0,'#1c2550b8');g.addColorStop(1,'#1c255000');x.fillStyle=g;x.fillRect(0,0,PW,300);
+ txt('เข็นครกขึ้นภูเขา',L,122,78,TH,'#fff6e2',720);txt(r.when,L,178,34,Md,'#fff6e2');
+ x.font=B.replace('$',36);const lt=`ด่าน ${r.n}/${LEVELS.length}`,lw=x.measureText(lt).width+48;pill(Rt-lw,68,lw,64,'#fff6e2');txt(lt,Rt-lw/2,113,36,B,'#1c2550',400,'center');
+ // รูปทางขึ้น
+ const X=f=>f*PW,Y=f=>{const k=clamp(f,0,1)*100,i=Math.min(99,k|0);return 968-lerp(r.prof[i],r.prof[i+1],k-i)*176};
+ const line=(a,b)=>{x.beginPath();for(let f=a;f<=b+1e-6;f+=.01)x.lineTo(X(f),Y(f));x.lineTo(X(b),Y(b))};
+ x.fillStyle=paper;line(0,1);x.lineTo(PW,PH);x.lineTo(0,PH);x.fill();
+ x.lineWidth=12;if(r.at<1){x.strokeStyle=soft;x.setLineDash([2,24]);line(r.at,1);x.stroke();x.setLineDash([])}x.strokeStyle=clay;line(0,r.at);x.stroke();
+ if(r.win){const fx=PW-92,fy=Y(fx/PW);x.strokeStyle='#7b4a26';x.lineWidth=10;x.beginPath();x.moveTo(fx,fy);x.lineTo(fx,fy-132);x.stroke();x.fillStyle='#d92b2b';x.beginPath();x.moveTo(fx,fy-134);x.lineTo(fx-92,fy-102);x.lineTo(fx,fy-68);x.fill()}
+ else{const mx=X(r.at),my=Y(r.at),s='หลุดมือตรงนี้';x.font=B.replace('$',32);const w=x.measureText(s).width+44,px=clamp(mx-w/2,L/2,PW-w-L/2);x.fillStyle='#d92b2b';x.beginPath();x.moveTo(mx-16,my-44);x.lineTo(mx+16,my-44);x.lineTo(mx,my-20);x.fill();pill(px,my-100,w,58,'#d92b2b');txt(s,px+w/2,my-60,32,B,'#fff',400,'center');x.fillStyle='#fff6e2';x.strokeStyle='#d92b2b';x.lineWidth=10;x.beginPath();x.arc(mx,my,15,0,7);x.fill();x.stroke()}
+ // เนื้อความ
+ let hw=Rt-L;if(r.win){const p=new Path2D('M12 2l3 6.600 7.200.8-5.400 4.800 1.500 7.100L12 17.700 5.700 21.300l1.500-7.100L1.800 9.400 9 8.600z');for(let i=0;i<3;i++){x.save();x.translate(Rt-276+i*94,1000);x.scale(3.7,3.7);x.fillStyle=i<r.stars?'#ffc53d':r.night?'#36427a':'#ecdcb8';x.fill(p);x.restore()}hw-=300}
+ txt(r.win?r.place:r.head,L,1074,r.win?84:76,TH,r.win?ink:red,hw);txt(r.win?r.info:r.sub,L,1132,36,Md,soft,r.win?Rt-L:Rt-L);
+ const cols=[[L,'เวลา',r.time],[L+232,...r.stat]];for(const[cx,a,b]of cols){txt(a,cx,1186,28,Md,soft,210);txt(b,cx,1240,50,B,ink,210)}
+ txt('เครื่องส้มตำ '+r.ing.length+'/5',L+500,1186,28,Md,soft,440);ic.forEach((m,i)=>{if(m){x.globalAlpha=r.ing.includes(i)?1:.2;x.drawImage(m,L+494+i*90,1194,62,62)}});x.globalAlpha=1;
+ x.fillStyle='#d92b2b';x.fillRect(0,1272,PW,78);txt(r.win?'เข็นไวกว่านี้ได้ไหม':'ใครเข็นถึงมาช่วยที',L,1325,38,B,'#fff',430);txt('games.pskpro.com/khen-khrok',Rt,1325,36,Md,'#fff',560,'right');
  return new Promise(ok=>c.toBlob(ok,'image/jpeg',.9))}
 let file=null,pic='';
 const shareText=r=>r.win?`เข็นครกขึ้น${r.name}สำเร็จ! ได้ ${r.stars} ดาว ใช้เวลา ${r.time} นาที ใครเข็นไวกว่านี้มาแข่งกัน`:`เข็นครกขึ้น${r.name}ไม่ไหว ${r.sub} ใครเข็นถึงมาช่วยที`;

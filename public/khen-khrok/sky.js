@@ -67,11 +67,13 @@ window.KrokSky = (() => {
     try {
       const r = await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`, { signal: stop.signal, credentials: 'omit' });
       if (!r.ok) throw r.status;
-      c = { at: Date.now(), h: parse(await r.json()) };
-      if (!c.h.length) throw 'empty';
-      mem[k] = c; try { localStorage.setItem(key, JSON.stringify(c)); } catch {}
+      const f = { at: Date.now(), h: parse(await r.json()) };
+      if (!f.h.length) throw 'empty';
+      mem[k] = c = f; try { localStorage.setItem(key, JSON.stringify(c)); } catch {}
       return c.h;
-    } catch { mem[k] = { at: Date.now() - TTL + 3e5, h: null }; return null; } // พลาดแล้วรอ 5 นาทีค่อยลองใหม่
+    } catch { // ใช้พยากรณ์เก่าที่ยังครอบคลุมเวลานี้ ไม่มีก็ null (ฟ้าโปร่ง) แล้วรอ 5 นาทีค่อยลองใหม่
+      const h = now(c?.h, Date.now()) ? c.h : null; mem[k] = { at: Date.now() - TTL + 3e5, h }; return h;
+    }
     finally { clearTimeout(timer); }
   }
   const CLEAR = { cloud: .2, fog: 0, rain: 0, thunder: false };
@@ -98,5 +100,6 @@ window.KrokSky = (() => {
       why: thunder ? 'แต่ยังมีฟ้าคะนอง' : rain ? 'แต่ยังมีฝน' : fog >= .25 ? 'ไม่มีฝน มีหมอกบ้าง' : cloud < .4 ? 'ฟ้าเปิด ไม่มีฝน' : 'ไม่มีฝน',
     };
   }
-  return { sunAt, moonAt, sunTimes, load, now, best, word, clock, parse, CLEAR };
+  const moonWord = m => m.lit > .97 ? 'จันทร์เต็มดวง' : m.lit < .03 ? 'คืนเดือนมืด' : `จันทร์${m.waxing ? 'ข้างขึ้น' : 'ข้างแรม'} ${Math.round(m.lit * 100)}%`;
+  return { moonWord, sunAt, moonAt, sunTimes, load, now, best, word, clock, parse, CLEAR };
 })();
