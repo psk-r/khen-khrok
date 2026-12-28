@@ -1,0 +1,13 @@
+{
+  "name": "khen-khrok",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  // ไฟล์ใน public/ ขึ้นตาม path จริง: public/khen-khrok/ -> games.pskpro.com/khen-khrok/
+  "assets": { "directory": "./public" },
+  // รับเฉพาะ path ของเกมนี้ หน้ากลาง games.pskpro.com/* จะเป็นอีกโปรเจกต์หนึ่ง
+  "routes": [
+    { "pattern": "games.pskpro.com/khen-khrok*", "zone_name": "pskpro.com" },
+    { "pattern": "games.pskpro.com/khen-khok*", "zone_name": "pskpro.com" }
+  ]
+}
