@@ -10,15 +10,20 @@ window.KrokMug = (T, { M, mesh, box, cyl, ico }, b) => {
     const drop = (px, py, k) => { x.beginPath(); x.moveTo(px, py - 26 * k); x.quadraticCurveTo(px + 20 * k, py + 4 * k, px, py + 14 * k); x.quadraticCurveTo(px - 20 * k, py + 4 * k, px, py - 26 * k); x.fillStyle = '#9fdcff'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke(); };
     const own = '#' + new T.Color(w.skin).lerp(new T.Color('#ffd9a8'), .16).getHexString();
     el(160, 128, 150, 122, [own, '#cd7d4c', '#d86a45', '#e2513c', '#d8432f', '#c9d3d6', own, own][lv]);
+    // ฟัน: เด็กมีแค่ฟันกระต่ายสองซี่ คุณตาฟันหลอเหลือสามซี่ คนอื่นครบแถว  (ty = ขอบบนของปากตรงกลาง)
+    const teeth = (tx, y, tw, th, ty = y) => { const cx = tx + tw / 2, k = th / 36; x.fillStyle = '#fff';
+      if (w.kid) { for (const s of [-1, 1]) { x.beginPath(); x.roundRect(cx + (s < 0 ? -20 : 1) * k, ty - 4, 19 * k, 30 * k + 4, [0, 0, 6, 6]); x.fill(); } }
+      else if (w.old && !w.f) { for (const [d, l] of [[-46, 24], [2, 30], [44, 20]]) { x.beginPath(); x.roundRect(cx + d * tw / 160, y, 19 * tw / 160 + 4, ty - y + l * k, [0, 0, 5, 5]); x.fill(); } }
+      else { x.fillRect(tx, y, tw, th); for (const d of [-30, 0, 30]) ln(3, '#c9b9b0', cx + d, y, cx + d, y + th); } };
     const L = 98, R = 222;
     if (lv === 0) {
       for (const p of [L, R]) { arc(p, 104, 27, PI * 1.08, PI * 1.92, 13); el(p + (p < 160 ? -26 : 26), 142, 25, 16, '#f0776acc'); }
-      x.beginPath(); x.moveTo(92, 146); x.quadraticCurveTo(160, 168, 228, 146); x.quadraticCurveTo(216, 226, 160, 228); x.quadraticCurveTo(104, 226, 92, 146); x.fillStyle = '#6b1a1a'; x.fill(); x.save(); x.clip(); x.fillStyle = '#fff'; x.fillRect(80, 140, 160, 36); el(160, 226, 40, 24, '#ff7d86'); x.restore(); ln(3, '#c9b9b0', 160, 156, 160, 176); ln(3, '#c9b9b0', 130, 152, 131, 176); ln(3, '#c9b9b0', 190, 152, 189, 176);
+      x.beginPath(); x.moveTo(92, 146); x.quadraticCurveTo(160, 168, 228, 146); x.quadraticCurveTo(216, 226, 160, 228); x.quadraticCurveTo(104, 226, 92, 146); x.fillStyle = '#6b1a1a'; x.fill(); x.save(); x.clip(); el(160, 226, 40, 24, '#ff7d86'); teeth(80, 140, 160, 36, 158); x.restore();
     } else if (lv === 6) {
       // แว่นดำ ยิ้มมุมปาก ฟันวิ้ง
       ln(15, INK, 58, 66, 128, 74); ln(15, INK, 192, 62, 262, 42);
       for (const p of [L, R]) { x.beginPath(); x.moveTo(p - 48, 86); x.lineTo(p + 48, 86); x.quadraticCurveTo(p + 46, 140, p, 144); x.quadraticCurveTo(p - 46, 140, p - 48, 86); x.fillStyle = '#15131f'; x.fill(); ln(9, '#7f8fd0', p - 24, 98, p - 34, 118); ln(6, '#7f8fd0', p - 6, 98, p - 18, 122); }
-      ln(12, '#15131f', 130, 92, 190, 92); x.beginPath(); x.moveTo(118, 190); x.quadraticCurveTo(176, 206, 224, 166); x.quadraticCurveTo(214, 226, 158, 216); x.quadraticCurveTo(130, 210, 118, 190); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 7; x.strokeStyle = INK; x.stroke();
+      ln(12, '#15131f', 130, 92, 190, 92); x.beginPath(); x.moveTo(118, 190); x.quadraticCurveTo(176, 206, 224, 166); x.quadraticCurveTo(214, 226, 158, 216); x.quadraticCurveTo(130, 210, 118, 190); x.fillStyle = w.kid || (w.old && !w.f) ? '#6b1a1a' : '#fff'; x.fill(); if (w.kid || w.old && !w.f) { x.save(); x.clip(); teeth(118, 180, 106, 40, w.kid ? 196 : 186); x.restore(); x.beginPath(); x.moveTo(118, 190); x.quadraticCurveTo(176, 206, 224, 166); x.quadraticCurveTo(214, 226, 158, 216); x.quadraticCurveTo(130, 210, 118, 190); } x.lineWidth = 7; x.strokeStyle = INK; x.stroke();
       x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * PI / 4, r = i % 2 ? 6 : 27; x.lineTo(226 + Math.cos(a) * r, 176 + Math.sin(a) * r); } x.fill();
     } else if (lv === 7) {
       // ขนตางอน ขยิบตา ปากแดง
@@ -39,7 +44,7 @@ window.KrokMug = (T, { M, mesh, box, cyl, ico }, b) => {
         if (lv === 3 || lv === 4) el(p - s * 26, 152, 26, 17, '#ff2f2faa');
       }
       const mw = [0, 17, 33, 46, 58, 44][lv], mh = [0, 20, 26, 34, 42, 24][lv], my = [0, 176, 180, 184, 188, 190][lv];
-      el(160, my, mw, mh, '#5c1414'); if (lv > 1 && lv < 5) { x.save(); x.beginPath(); x.ellipse(160, my, mw, mh, 0, 0, 7); x.clip(); x.fillStyle = '#fff'; x.fillRect(90, my - mh, 140, mh * .45); el(160, my + mh, mw * .7, mh * .8, '#ff7d86'); x.restore(); }
+      el(160, my, mw, mh, '#5c1414'); if (lv > 1 && lv < 5) { x.save(); x.beginPath(); x.ellipse(160, my, mw, mh, 0, 0, 7); x.clip(); el(160, my + mh, mw * .7, mh * .8, '#ff7d86'); teeth(160 - mw, my - mh, mw * 2, mh * .5); x.restore(); }
       if (lv === 5) for (let i = 0; i < 5; i++) ln(6, '#7f93a8', 112 + i * 24, 14, 112 + i * 24, 40 + (i % 2) * 12);
       if (lv < 5) drop(268, 82, .7 + lv * .16); if (lv > 1 && lv < 5) drop(48, 96, .5 + lv * .16); if (lv > 3) drop(160, 34, 1);
     }
@@ -48,7 +53,6 @@ window.KrokMug = (T, { M, mesh, box, cyl, ico }, b) => {
     if (w.old && !w.f) { for (const s of [-1, 1]) { ln(17, '#f4f1ea', 160 + s * 32, 66, 160 + s * 92, 74); x.beginPath(); x.moveTo(160, 142); x.quadraticCurveTo(160 + s * 40, 138, 160 + s * 72, 170); x.quadraticCurveTo(160 + s * 30, 164, 160, 158); x.fillStyle = '#f4f1ea'; x.fill(); } }
     if (w.old && w.f && lv !== 6) { x.lineWidth = 7; x.strokeStyle = '#8a3418'; for (const p of [L, R]) { x.beginPath(); x.arc(p, 110, 41, 0, 7); x.stroke(); } ln(7, '#8a3418', 140, 106, 180, 106); }
     if (w.kid) for (const s of [-1, 1]) for (const [a, d] of [[74, 146], [88, 154], [100, 144]]) el(160 + s * a, d, 4, 4, '#9a532c');
-    if (w.kid && lv === 0) { x.fillStyle = '#6b1a1a'; x.fillRect(150, 156, 20, 21); }
     if (w.f && lv < 5) for (const p of [L, R]) { const s = p < 160 ? -1 : 1; ln(7, INK, p + s * 24, 92, p + s * 44, 78); ln(7, INK, p + s * 28, 102, p + s * 50, 94); }
     if (w.f && !w.kid && lv < 5) { x.lineWidth = 7; x.strokeStyle = '#d2324f'; if (lv === 0) { x.beginPath(); x.moveTo(92, 146); x.quadraticCurveTo(160, 168, 228, 146); x.quadraticCurveTo(216, 226, 160, 228); x.quadraticCurveTo(104, 226, 92, 146); x.stroke(); } }
     if (!w.kid && !w.old && !w.f) { for (let i = 0; i < 44; i++) el(96 + (i * 37 % 128), 200 + (i * 23 % 40), 2, 2, '#4a2a1a88'); }

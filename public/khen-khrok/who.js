@@ -2,11 +2,11 @@
    s ขนาดตัว  hs ขนาดหัว  w ความกว้างลำตัว  hump หลังค่อม  f ผู้หญิง  old/kid วัย  p ระดับเสียงหอบ  dz ขยับตัวเข้าหาครกเมื่อแขนสั้น */
 window.KrokWho = (T, { M, mesh, box, cyl, ico }, b) => {
   const LIST = [
-    { n: 'เด็กชาย', kid: 1, s: .74, hs: 1.24, w: .92, dz: .36, p: 1.7, hair: '#1d1614', skin: '#cf8c57' },
-    { n: 'เด็กหญิง', kid: 1, f: 1, s: .72, hs: 1.24, w: .88, dz: .38, p: 1.85, hair: '#2a1b14', skin: '#d6955f' },
+    { n: 'เด็กชาย', kid: 1, s: .64, hs: 1.42, w: .98, dz: .46, p: 1.85, hair: '#1d1614', skin: '#cf8c57' },
+    { n: 'เด็กหญิง', kid: 1, f: 1, s: .62, hs: 1.42, w: .95, dz: .48, p: 2, hair: '#2a1b14', skin: '#d6955f' },
     { n: 'ผู้ชาย', s: 1, hs: 1, w: 1, dz: 0, p: 1, hair: '#1d1614', skin: '#b5713f' },
     { n: 'ผู้หญิง', f: 1, s: .96, hs: 1, w: .84, dz: .05, p: 1.4, hair: '#241612', skin: '#c4804c' },
-    { n: 'คุณตา', old: 1, s: .93, hs: 1.03, w: .95, hump: .3, dz: .1, p: .85, hair: '#e9e6df', skin: '#a9683c' },
+    { n: 'คุณตา', old: 1, thumb: 1, s: .93, hs: 1.03, w: .95, hump: .3, dz: .1, p: .85, hair: '#e9e6df', skin: '#a9683c' },
     { n: 'คุณยาย', old: 1, f: 1, s: .87, hs: 1.05, w: .92, hump: .34, dz: .17, p: 1.2, hair: '#d9d6d0', skin: '#b9774a' },
   ];
   const hm = M('#1d1614'), sk = b.skin, put = (o, p, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.scale.set(sx, sy, sz); p.add(o); return o; };
@@ -25,7 +25,9 @@ window.KrokWho = (T, { M, mesh, box, cyl, ico }, b) => {
   // ผ้าซิ่น (เฉพาะชุดที่มี) หมุนตามขาตอนนั่ง
   const skirt = new T.Group(); skirt.position.y = .95; b.man.add(skirt);
   put(mesh(new T.CylinderGeometry(.27, .37, .62, 10, 1, true), skirtM), skirt, 0, -.3, 0); skirtM.side = T.DoubleSide; const hem = put(mesh(new T.CylinderGeometry(.362, .374, .12, 10, 1, true), M('#d92b2b', { side: T.DoubleSide })), skirt, 0, -.55, 0);
-  const stool = new T.Group(); put(mesh(box(.8, .12, .6), M('#a06c3a')), stool, 0, .5, 0); for (const x of [-.3, .3]) for (const z of [-.2, .2]) put(mesh(box(.1, .46, .1), M('#7b4a26')), stool, x, .22, z); stool.visible = false; b.hero.add(stool);
+  const stool = new T.Group(); put(mesh(box(.8, .12, .6), M('#a06c3a')), stool, 0, .5, 0); for (const x of [-.3, .3]) for (const z of [-.2, .2]) put(mesh(box(.1, .46, .1), M('#7b4a26')), stool, x, .22, z); stool.scale.y = 1.4; stool.visible = false; b.hero.add(stool);
+  // กำปั้นชูนิ้วโป้ง
+  const thumb = new T.Group(); thumb.position.y = -.46; put(mesh(ico(.14, 1), sk), thumb, 0, 0, 0); put(mesh(cyl(.05, .06, .26, 7), sk), thumb, 0, .02, -.2, -Math.PI / 2); put(mesh(ico(.055, 1), sk), thumb, 0, .02, -.33); thumb.scale.setScalar(1.5); thumb.visible = false; b.arms[0].f.add(thumb);
   let at = -1;
   function be(i, wear) {
     const c = LIST[i]; at = i; b.who = c; sets.forEach((l, k) => l.forEach(o => o.visible = k === i));
@@ -34,5 +36,5 @@ window.KrokWho = (T, { M, mesh, box, cyl, ico }, b) => {
     b.man.scale.setScalar(c.s); skirt.visible = !!(c.f && wear.sk); if (skirt.visible) { skirtM.color.set(wear.sk[0]); hem.material.color.set(wear.sk[1]); }
     (b.only || []).forEach(o => o.visible = o.visible && !c.f);
   }
-  return { LIST, be, skirt, stool };
+  return { LIST, be, skirt, stool, thumb };
 };
