@@ -1,16 +1,21 @@
 # เข็นครกขึ้นภูเขา
 
-เกม 3D เล่นบนเว็บ (three.js) ทั้งเกมอยู่ใน `public/khen-khrok/index.html` ไม่มีขั้นตอน build
+เกม 3D เล่นบนเว็บ (three.js) อยู่ใน `public/khen-khrok/` ไม่มีขั้นตอน build
 
-- ปรับความยาก: ค่า `LEVELS` ในไฟล์เกม (ระยะ ความชัน ความถี่หินร่วง เวลาดาว)
+- ปรับความยาก: ค่า `LEVELS` ใน `game.js` (ระยะ ความชัน ความถี่หินร่วง เวลาดาว)
 - รันในเครื่อง: `npm install` แล้ว `npm run dev` เปิด http://localhost:8787/khen-khrok/
 
-## Deploy (Cloudflare Workers)
+## Deploy (Cloudflare Worker ชื่อ `pskpro-games`)
 
-ที่อยู่: https://games.pskpro.com/khen-khrok/ (`/khen-khok` จะพาไปที่เดียวกัน)
+ที่อยู่: https://games.pskpro.com/khen-khrok/ (`/khen-khok` และหน้าแรกจะพาไปที่เดียวกัน)
 
-1. โดเมน `pskpro.com` ต้องอยู่ใน Cloudflare
-2. DNS ของ `games` ต้องมี record ที่เปิด proxy (เมฆสีส้ม) ถ้ายังไม่มีปลายทางจริง ใช้ `AAAA games 100::`
-3. `npm run deploy` หรือเชื่อม repo นี้ใน Workers Builds ให้ deploy เองทุกครั้งที่ push เข้า `main`
+1. คัดลอก `.env.example` เป็น `.env` แล้วใส่ค่า
+2. `npm install` แล้ว `npm run deploy`
 
-หน้ากลาง `games.pskpro.com` ทำเป็น Worker อีกตัวที่ route `games.pskpro.com/*` ได้ โดย route ของเกมเจาะจงกว่าจึงทำงานก่อน
+ครั้งแรก Cloudflare จะสร้าง DNS ของ `games.pskpro.com` ให้เอง การ push ขึ้น GitHub อย่างเดียวยังไม่ทำให้เว็บจริงเปลี่ยน
+
+หน้ากลาง: เพิ่ม `public/index.html` แล้วลบบรรทัด `/` ใน `public/_redirects` เกมใหม่เพิ่มเป็นโฟลเดอร์ใน `public/`
+
+## สิทธิ์ของคนอื่น
+
+three.js r159 (MIT) และฟอนต์ Mitr, Chonburi (SIL Open Font License 1.1)
