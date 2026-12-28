@@ -55,7 +55,7 @@ window.KrokSky = (() => {
       return {
         t: Date.parse(x.time), cloud: (i.cloud_area_fraction ?? 20) / 100,
         fog: code.includes('fog') ? 1 : (i.fog_area_fraction ?? 0) / 100,
-        rain: n.details?.precipitation_amount ?? 0, thunder: code.includes('thunder'),
+        rain: n.details?.precipitation_amount ?? 0, temp: i.air_temperature, thunder: code.includes('thunder'),
       };
     });
   }

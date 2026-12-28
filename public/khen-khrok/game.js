@@ -96,13 +96,20 @@ const moon=new T.Sprite(new T.SpriteMaterial({map:moonT,transparent:true,fog:fal
 function drawMoon(lit){const x=moonC.getContext('2d'),R=52;x.clearRect(0,0,128,128);x.save();x.translate(64,64);x.fillStyle='#ffffff1c';x.beginPath();x.arc(0,0,R,0,7);x.fill();
  x.fillStyle='#fff8dc';x.beginPath();x.arc(0,0,R,-Math.PI/2,Math.PI/2);x.ellipse(0,0,Math.abs(1-2*lit)*R,R,0,Math.PI/2,-Math.PI/2,lit<.5);x.fill();x.globalCompositeOperation='source-atop';x.fillStyle='#c9bf9c66';for(const[a,b,c]of[[-14,-16,13],[14,6,16],[-10,20,9],[24,-20,8]]){x.beginPath();x.arc(a,b,c,0,7);x.fill()}x.restore();moonT.needsUpdate=true}
 const lamp=new T.PointLight('#ffd9a0',0,34,1.1);scene.add(lamp); // ตะเกียงตอนมืด ให้ยังเห็นหินกับควาย
-const DROPS=calm?160:520,rainG=new T.BufferGeometry(),rainP=new Float32Array(DROPS*6),rainM=new T.LineBasicMaterial({color:'#dcebff',transparent:true,opacity:.5,fog:false});
-rainG.setAttribute('position',new T.BufferAttribute(rainP,3));const rainL=new T.LineSegments(rainG,rainM);rainL.frustumCulled=false;rainL.visible=false;scene.add(rainL);
-for(let i=0;i<DROPS;i++){rainP[i*6]=(Math.random()-.5)*26;rainP[i*6+1]=Math.random()*16-6;rainP[i*6+2]=(Math.random()-.5)*26}
-const lightDir=V(0,1,0);let W=K.CLEAR,hasW=false,fakeT=null,fakeW=null,flash=0,skyAt=0;
+// เม็ดฝน: แผ่นบาง ๆ ที่ขยับใน shader วนรอบกล้อง k = ความหนัก 0-1 ฝนหนักเส้นยาวและหนาขึ้น
+const DROPS=calm?500:1500,rainG=new T.BufferGeometry(),rainU={t:{value:0},k:{value:0},up:{value:new T.Color()},dn:{value:new T.Color()}};
+{const p=[],c=[],ix=[];for(let i=0;i<DROPS;i++){const a=[Math.random()*26,Math.random()*16,Math.random()*26];for(const q of[[-1,0],[1,0],[1,1],[-1,1]]){p.push(...a);c.push(...q)}ix.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3)}
+ rainG.setAttribute('position',new T.Float32BufferAttribute(p,3));rainG.setAttribute('q',new T.Float32BufferAttribute(c,2));rainG.setIndex(ix)}
+const rainL=new T.Mesh(rainG,new T.ShaderMaterial({uniforms:rainU,transparent:true,depthWrite:false,side:T.DoubleSide,
+ vertexShader:'attribute vec2 q;uniform float t,k;varying float a,h;void main(){vec3 c=cameraPosition,o=vec3(mod(position.x+t*.09-c.x,26.)-13.,mod(position.y-t-c.y,16.)-7.,mod(position.z-c.z,26.)-13.);o.y+=q.y*mix(.45,1.25,k);o.x-=q.y*mix(.04,.11,k);vec4 m=viewMatrix*vec4(c+o,1.);m.x+=q.x*mix(.006,.011,k);a=smoothstep(2.2,6.,-m.z)*mix(.45,.8,k)*(1.-q.y*.75);h=smoothstep(-.12,.1,normalize(o).y);gl_Position=projectionMatrix*m;}',
+ fragmentShader:'uniform vec3 up,dn;varying float a,h;void main(){gl_FragColor=vec4(mix(dn,up,h),a);\n#include <colorspace_fragment>\n}'}));
+rainL.frustumCulled=false;rainL.visible=false;scene.add(rainL);
+// น้ำกระเซ็นบนทาง
+const SPL=calm?0:70,splG=new T.RingGeometry(.62,1,10);splG.rotateX(-Math.PI/2);const splM=new T.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.5,depthWrite:false}),spl=new T.InstancedMesh(splG,splM,Math.max(1,SPL)),splA=Array.from({length:SPL},()=>({e:Math.random()*.35,p:V()}));spl.frustumCulled=false;spl.visible=false;scene.add(spl);
+let sunH=0;const splT=new T.Matrix4(),splV=V();const lightDir=V(0,1,0);let W=K.CLEAR,hasW=false,fakeT=null,fakeW=null,flash=0,skyAt=0;
 const nowMs=()=>fakeT??Date.now();
 const dirOf=(o,face,min=-90)=>{const a=(o.az-face)*Math.PI/180,h=Math.max(o.alt,min)*Math.PI/180;return V(Math.sin(a)*Math.cos(h),Math.sin(h),-Math.cos(a)*Math.cos(h))};
-function paintSky(){const ms=nowMs(),[la,lo]=lv.pos,S0=K.sunAt(ms,la,lo),M0=K.moonAt(ms,la,lo),h=S0.alt;
+function paintSky(){const ms=nowMs(),[la,lo]=lv.pos,S0=K.sunAt(ms,la,lo),M0=K.moonAt(ms,la,lo),h=sunH=S0.alt;
  let i=0;while(i<SKY.length-2&&h>SKY[i+1][0])i++;const f=clamp((h-SKY[i][0])/(SKY[i+1][0]-SKY[i][0]),0,1),mix=k=>SKY[i][k].clone().lerp(SKY[i+1][k],f);
  const day=smooth(-8,10,h),wet=clamp(W.rain/2,0,1),gloom=clamp(Math.max(smooth(.35,.88,W.cloud)*.92,wet*.95,W.thunder?.95:0),0,1),fog=clamp(Math.max(W.fog,wet*.35),0,1),
  haze=1-(1-clamp(W.fog,0,1)*.88)*(1-(W.rain<.2?0:lerp(.25,.65,smooth(.2,5,W.rain)))); // ระยะมองเห็น หมอกกับฝนเสริมกัน
@@ -120,12 +127,16 @@ function paintSky(){const ms=nowMs(),[la,lo]=lv.pos,S0=K.sunAt(ms,la,lo),M0=K.mo
  {const at2=o=>`translate(${(clamp((o.ha+95)/190,0,1)*276+12).toFixed(1)} ${(38-Math.sin(Math.max(0,o.alt)*Math.PI/180)*27).toFixed(1)})`,rx=Math.abs(1-2*M0.lit)*7; // ฟ้าในแผนที่เล็ก ซ้าย = ตะวันออก ขวา = ตะวันตก
   $('map').style.background=`linear-gradient(#${high.getHexString()},#${low.getHexString()})`;
   $('orb').innerHTML=(h>-1?`<circle r="6.500" transform="${at2(S0)}" fill="#ffd75e" stroke="#fff6e2" stroke-width="1.500" opacity="${lerp(.35,1,clear)}"/>`:'')+(M0.alt>0?`<g transform="${at2(M0)} scale(${M0.waxing?1:-1} 1)" opacity="${lerp(.35,1,clear)*lerp(1,.6,day)}"><circle r="7" fill="#7f8bb3" opacity=".45"/><path d="M0-7A7 7 0 0 1 0 7A${rx.toFixed(2)} 7 0 0 ${M0.lit>.5?1:0} 0-7" fill="#fff8dc"/></g>`:'')}
- rainL.visible=W.rain>=.2;rainG.setDrawRange(0,2*Math.round(DROPS*clamp(.35+W.rain/6,0,1)));rainM.opacity=lerp(.32,.5,day)}
-function tickSky(dt){if((skyAt-=dt)<=0){skyAt=15;const w=fakeW??K.now(wxOf[sel],nowMs());hasW=!!w;W=w||K.CLEAR;paintSky()}
- if(W.thunder&&!calm&&flash<=0&&Math.random()<dt*.12){flash=.5;tone(55,.5,1.6,.35,'sawtooth',28)}flash=Math.max(0,flash-dt);
+ rainL.visible=W.rain>=.2;const rk=rainU.k.value=smooth(.2,4.5,W.rain);rainG.setDrawRange(0,6*Math.round(DROPS*lerp(.16,1,rk)));
+ rainU.up.value.copy(hue('#c4d4f4')).lerp(low.clone().multiplyScalar(.5),day);rainU.dn.value.copy(hue('#c4d4f4')).lerp(hue('#eaf2f8'),day); // กลางวันเส้นฝนบนฟ้าสว่างต้องเข้มกว่าฟ้า
+ spl.visible=rainL.visible&&SPL>0;spl.count=Math.round(SPL*lerp(.2,1,rk));splM.color.copy(hue('#9fb2dd')).lerp(WHITE,day);splM.opacity=lerp(.3,.6,rk)}
+function tickSky(dt){if((skyAt-=dt)<=0){skyAt=15;const w=fakeW??K.now(wxOf[sel],nowMs());hasW=!!w;W=w||K.CLEAR;paintSky();cold=W.temp!==undefined?W.temp<14:W.fog>=.6}
+ if(W.thunder&&flash<=0&&Math.random()<dt*.12){const d=Math.random();if(!calm)flash=.5;if(amb&&G.mode!=='pause')amb.thunder(d)}flash=Math.max(0,flash-dt);
  hemi.intensity=hemi.userData.i+(flash>.38||flash>.12&&flash<.22?1.6:0);lamp.intensity=lamp.userData.i;lamp.position.copy(hero.localToWorld(V(.9,2.9,-1.2)));
- if(rainL.visible){const v=dt*(calm?9:22);rainL.position.copy(cam.position);for(let i=0;i<DROPS;i++){const a=i*6;let y=rainP[a+1]-v;if(y<-7){y+=16;rainP[a]=(Math.random()-.5)*26;rainP[a+2]=(Math.random()-.5)*26}rainP[a+1]=y;rainP[a+3]=rainP[a]+.05;rainP[a+4]=y+.55;rainP[a+5]=rainP[a+2]}rainG.attributes.position.needsUpdate=true}
- if(drizzle)drizzle.gain.setTargetAtTime(rainL.visible&&G.mode!=='pause'?.05+Math.min(.16,W.rain*.03):0,AC.currentTime,.4)}
+ if(rainL.visible){rainU.t.value=(rainU.t.value+dt*(calm?9:lerp(17,27,rainU.k.value)))%41600;
+  if(spl.visible){for(let i=0;i<spl.count;i++){const o=splA[i];o.e+=dt;if(o.e>.35||!o.r){o.e=o.r?0:o.e;o.r=.12+Math.random()*.14;o.s=clamp(G.s-3+Math.pow(Math.random(),1.6)*24,0,lv.L);o.p.copy(P(o.s,(Math.random()-.5)*7.6,.06))}splT.makeRotationX(Math.atan2(P(o.s+.5,0).y-P(o.s-.5,0).y,1)).scale(splV.setScalar(o.r*(.2+Math.min(1,o.e/.35)))).setPosition(o.p);spl.setMatrixAt(i,splT)}spl.instanceMatrix.needsUpdate=true}}
+ if(amb){let buf=null;if(G.mode==='play')for(const o of objs)if(o.type==='buf'&&!o.done&&o.s>G.s-1&&o.s<G.s+32&&(!buf||o.s-G.s<buf.d))buf={d:Math.max(0,o.s-G.s),x:o.x-G.x};
+  amb.tick(dt,{on:G.mode!=='pause',rain:W.rain,fog:W.fog,thunder:W.thunder,sun:sunH,up:G.s/lv.L,buf})}}
 
 /* ---------- ตัวละคร ---------- */
 function speckle(a,b,n){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),q=rng(3);x.fillStyle=a;x.fillRect(0,0,256,256);for(let i=0;i<n;i++){x.fillStyle=b[q()*b.length|0];x.fillRect(q()*256,q()*256,2+q()*5,2+q()*5)}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;return t}
@@ -218,13 +229,27 @@ function build(n){
 }
 
 /* ---------- ฝุ่น ---------- */
-const dust=[...Array(calm?0:26)].map(()=>{const m=new T.Mesh(ico(.16),new T.MeshBasicMaterial({color:'#e8a878'}));m.visible=false;scene.add(m);return{m,t:0,v:V(0,0,0)}});let di=0;
+const mkP=(n,g)=>[...Array(calm?0:n)].map(()=>{const m=new T.Mesh(g,new T.MeshBasicMaterial({color:'#e8a878',transparent:true}));m.visible=false;scene.add(m);return{m,t:0,v:V(0,0,0)}});
+const dust=mkP(26,ico(.16)),mist=mkP(26,ico(.2,1)),spray=mkP(56,ico(.07));let di=0,mi=0,wi=0,breath=0,sweat=0;
+// ควัน ฝุ่นฟุ้ง ไอหายใจ: ลอย ขยาย จาง
+const smoke=(p,v,c,o=.35,d=.9,s=1)=>{if(!mist.length)return;const m=mist[mi++%mist.length];m.m.position.copy(p);m.m.material.color.set(c);m.v.copy(v);m.t=m.d=d;m.o=o;m.s=s;m.m.visible=true};
+// หยดน้ำ โคลน เหงื่อ: พุ่งแล้วตก
+const splash=(p,n,c,k=1,s=1)=>{for(;n--&&spray.length;){const d=spray[wi++%spray.length];d.m.position.copy(p);d.m.material.color.set(c);d.t=.55;d.s=s;d.v.set((Math.random()-.5)*3.4*k,(1.4+Math.random()*2)*k,(Math.random()-.2)*2.4*k);d.m.visible=true}};
+const wetNow=()=>rainL.visible?rainU.k.value:-1; // -1 = ทางแห้ง
+// เอฟเฟกต์คนเข็น: แห้ง = ฝุ่นฟุ้งตามความเร็ว เปียก = น้ำกับโคลน หนาวหรือหมอก = ไอหายใจ แรงใกล้หมด = เหงื่อ
+function runFx(dt,mv,push,sw,was){const g=G,w=wetNow(),sp=Math.abs(mv),dark=lerp(.45,1,smooth(-8,6,sunH)),tint=c=>hue(c).multiplyScalar(dark),loc=(x,y,z)=>hero.localToWorld(tmp.set(x,y,z)).clone();
+ if((sw>0)!==(was>0)&&(push||sp>.3)){const p=loc(man.position.x+(sw>0?.22:-.22),.08,man.position.z+.45); // เท้าแตะพื้น
+  if(w>=0){splash(p,3+Math.round(w*5),tint('#cfe2ee'),.7+w*.5);splash(p,2+Math.round(w*2),tint('#7a4426'),.8,1.25)}else smoke(p,V((Math.random()-.5)*.5,.45,.9+sp*.2),tint('#e8b48c'),.4,.8,.8+sp*.12)}
+ if(sp>.5&&Math.random()<dt*(5+sp*3)){const x=(Math.random()<.5?-1:1)*(.7+Math.random()*.3),p=loc(x,.1,.5);if(w>=0)splash(p,2+Math.round(w*3),tint(Math.random()<.6?'#cfe2ee':'#7a4426'),.8+sp*.06);else smoke(p,V(x*.5,.4+sp*.05,.6+sp*.2),tint('#dfa47c'),.3,1,.9+sp*.14)}
+ if(cold&&(breath-=dt)<=0){breath=push?1.1:2;for(let i=0;i<3;i++)smoke(head.localToWorld(tmp.set((Math.random()-.5)*.1,.02,-.5-i*.12)).clone(),V((Math.random()-.5)*.2+.35,.35,-.5),tint('#fff'),.42,1.1,.55+i*.2)}
+ if(g.mode==='play'&&(g.tired||push&&g.pow<35)&&(sweat-=dt)<=0){sweat=g.tired?.16:.34;splash(head.localToWorld(tmp.set((Math.random()<.5?-1:1)*.42,.2,0)).clone(),2,tint('#bfe6ff'),.75,.9)}}
+let cold=false;
 const puff=(p,n=1,c='#e8a878')=>{for(;n--&&dust.length;){const d=dust[di++%dust.length];d.m.position.copy(p);d.m.material.color.set(c);d.t=.6;d.v.set((Math.random()-.5)*3,1+Math.random()*2,(Math.random()-.5)*2);d.m.visible=true}};
 
 /* ---------- เสียง (สังเคราะห์ทั้งหมด) ---------- */
-let AC,master,grind,drizzle,muted=store.get('mute',false),beat=0,nextN=0;
+let AC,master,grind,amb,muted=store.get('mute',false),beat=0,nextN=0;
 function audio(){if(AC){AC.state==='suspended'&&AC.resume();return}try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=muted?0:.5;master.connect(AC.destination);
- const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1);const n=AC.createBufferSource();n.buffer=b;n.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=170;grind=AC.createGain();grind.gain.value=0;n.connect(f).connect(grind).connect(master);const hp=AC.createBiquadFilter();hp.type='bandpass';hp.frequency.value=2600;hp.Q.value=.4;drizzle=AC.createGain();drizzle.gain.value=0;n.connect(hp).connect(drizzle).connect(master);n.start()}catch{AC=null}}
+ const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1);const n=AC.createBufferSource();n.buffer=b;n.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=170;grind=AC.createGain();grind.gain.value=0;n.connect(f).connect(grind).connect(master);n.start();amb=window.KrokSound(AC,master,n)}catch{AC=null}}
 function tone(f,t=0,d=.3,g=.2,type='sine',to){if(!AC)return;const w=AC.currentTime+t,o=AC.createOscillator(),a=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,w);to&&o.frequency.exponentialRampToValueAtTime(to,w+d);a.gain.setValueAtTime(g,w);a.gain.exponentialRampToValueAtTime(.0008,w+d);o.connect(a).connect(master);o.start(w);o.stop(w+d)}
 const ranat=(f,t,g=.13)=>{tone(f,t,.32,g);tone(f*3.9,t,.07,g*.4)};
 const sfx={hup:()=>tone(150,0,.16,.16,'sawtooth',95),hit:()=>{tone(110,0,.3,.5,'square',38);tone(70,0,.4,.5,'sine',30)},get:()=>[0,1,2].forEach(i=>ranat([784,988,1175][i],i*.07,.22)),fail:()=>tone(420,0,.8,.25,'triangle',70),rest:()=>[523,659,784].forEach((f,i)=>ranat(f,i*.1,.18)),win:()=>[523,587,659,784,880,1047,880,1047,1175,1568].forEach((f,i)=>ranat(f,i*.13,.26)),moo:()=>tone(130,0,.8,.18,'sawtooth',85)};
@@ -275,7 +300,7 @@ addEventListener('keydown',e=>{if(!$('share').hidden){if(e.key==='Escape')closeS
 addEventListener('keyup',e=>{keys[e.code]=0;if(['Space','ArrowUp','KeyW'].includes(e.code))G.hold=false});
 addEventListener('blur',()=>{G.hold=false;for(const k in keys)keys[k]=0});
 
-function hurt(kb,cost){G.v=-kb;G.pow-=G.turbo>0?0:cost;G.shake=calm?0:.45;sfx.hit();say(pick(LINE.hit),1.1);puff(P(G.s+1,G.x,.6),9,'#ffe2b8')}
+function hurt(kb,cost){G.v=-kb;G.pow-=G.turbo>0?0:cost;G.shake=calm?0:.45;sfx.hit();say(pick(LINE.hit),1.1);if(wetNow()>=0)splash(P(G.s+1,G.x,.4),16,'#cfe2ee',1.5,1.3);else puff(P(G.s+1,G.x,.6),9,'#ffe2b8')}
 function step(dt){
  const sl=at(S,G.s),st=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);
  G.tx=clamp(G.tx+st*6*dt,-2.8,2.8);G.time+=dt;G.turbo=Math.max(0,G.turbo-dt);
@@ -333,7 +358,7 @@ function lose(){const left=Math.max(1,Math.ceil(lv.L-G.top)),far=lv.L-left;
 const URL_='https://games.pskpro.com/khen-khrok/', PW=1080, PH=1350, SH=980;
 function snap(w=PW,h=SH){const g=G,won=g.mode==='win',s=g.s;while(won&&g.winT<1.3)pose(.05); // รอให้ครกตั้งตรงก่อนถ่าย
  const p=won?P(s,0).add(V(6.6,2.5,.4)):P(s+5.2,g.x*.3+3.4,2.9),l=P(s,g.x).add(V(0,won?1.25:1.15,won?.7:.5));
- R.setPixelRatio(1);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=48;cam.updateProjectionMatrix();cam.position.copy(p);cam.lookAt(l);sky.position.copy(p);rainL.position.copy(p);
+ R.setPixelRatio(1);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=48;cam.updateProjectionMatrix();cam.position.copy(p);cam.lookAt(l);sky.position.copy(p);
  R.render(scene,cam);shot=document.createElement('canvas');shot.width=w;shot.height=h;shot.getContext('2d').drawImage(R.domElement,0,0,w,h);
  size();pose(0);R.render(scene,cam);return shot}
 const icons=Promise.all(ICON.map(p=>new Promise(ok=>{const m=new Image();m.onload=()=>ok(m);m.onerror=()=>ok(null);m.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 24 24">${p}</svg>`)})));
@@ -395,10 +420,12 @@ function pose(dt){
  if(won){g.winT+=dt;const u=clamp(g.winT/1,0,1),e=u*u*(3-2*u);krokSpin.rotation.x=lerp(g.roll%(Math.PI*2),0,e);krok.rotation.z=-Math.PI/2*e;krokSpin.position.y=lerp(RAD,1,e);man.position.z=lerp(1.95,1.5,e);man.position.y=0;
   const pd=Math.abs(Math.sin(g.winT*5));torso.rotation.x=lerp(lean,-.2,e);if(u===1){sak.visible=false;poundS.visible=true;poundS.position.set(0,2.05+pd*.7,0);arms.forEach(a=>{a.a.rotation.x=1.75+pd*.55});if(pd<.1&&!g.pd){g.pd=1;tone(95,0,.16,.35,'sine',55);puff(hero.localToWorld(V(0,2.1,0)),3,pick(ING)[1])}if(pd>.5)g.pd=0}}
  else{krok.rotation.z=0;krokSpin.position.y=RAD;poundS.visible=false}
- if(push&&Math.random()<dt*9)puff(hero.localToWorld(tmp.set((Math.random()-.5)*.8,.1,2.3)).clone());
+ if(dt&&!won)runFx(dt,mv,push,sw,g.sw||0);g.sw=sw;
+ for(const d of mist)if(d.t>0){d.t-=dt;const u=Math.max(0,d.t/d.d);d.m.position.addScaledVector(d.v,dt);d.v.multiplyScalar(1-1.2*dt);d.m.scale.setScalar(d.s*(.6+(1-u)*2));d.m.material.opacity=d.o*u;if(d.t<=0)d.m.visible=false}
+ for(const d of spray)if(d.t>0){d.t-=dt;d.v.y-=9*dt;d.m.position.addScaledVector(d.v,dt);d.m.scale.setScalar(d.s*Math.max(.01,Math.min(1,d.t*4)));if(d.t<=0)d.m.visible=false}
  for(const d of dust)if(d.t>0){d.t-=dt;d.v.y-=5*dt;d.m.position.addScaledVector(d.v,dt);d.m.scale.setScalar(Math.max(.01,d.t*1.8));if(d.t<=0)d.m.visible=false}
  for(const o of objs){if(o.done||Math.abs(o.s-g.s)>120)continue;if(o.type==='buf'){place(o.o,o.s,o.x);o.o.rotation.x=0;const dir=Math.cos(g.time*lv.bufV+o.ph)>0;o.o.rotation.y+=dir?0:Math.PI;o.o.userData.legs.forEach((l,i)=>l.rotation.z=Math.sin(clock*4+(i%3?0:3))*.3);o.o.userData.h.rotation.z=Math.sin(clock*1.6)*.1}else if(o.type!=='stone'){o.o.position.y=at(H,o.s)+o.y+Math.sin(clock*3+o.s)*.14;o.o.rotation.set(0,clock*1.6,0)}}
- for(const r of rocks){r.o.position.copy(P(r.s,r.x,.8+Math.abs(Math.sin(r.s*.55))*.7));r.o.rotation.x=r.s*1.1;if(Math.random()<dt*7)puff(P(r.s,r.x,.2))}
+ for(const r of rocks){r.o.position.copy(P(r.s,r.x,.8+Math.abs(Math.sin(r.s*.55))*.7));r.o.rotation.x=r.s*1.1;if(Math.random()<dt*7)wetNow()>=0?splash(P(r.s,r.x,.2),4,'#b9cbd6',1.2,1.2):puff(P(r.s,r.x,.2))}
  // กล้อง
  const sl=at(S,g.s+2),tall=innerWidth<innerHeight;let p,l,k=calm?20:5;
  if(g.mode==='menu'){const a=-.75+Math.sin(clock*.25)*.12;p=P(0,0).add(V(Math.sin(a)*(tall?9.2:8),2.7,Math.cos(a)*(tall?9:7.8)+.9));l=P(0,0).add(V(0,tall?.3:.6,.9));}
