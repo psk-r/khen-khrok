@@ -247,8 +247,8 @@ const fmt=t=>`${t/60|0}:${String(t%60|0).padStart(2,'0')}`;
 const wxOf={};
 // บรรทัดอากาศและช่วงเวลาน่าขึ้นในหน้าเลือกด่าน
 function wxText(){const ms=nowMs(),l=LEVELS[sel],h=wxOf[sel],M0=K.moonAt(ms,...l.pos),{rise,set}=K.sunTimes(ms,...l.pos),dark=ms<rise||ms>set,w=fakeW??K.now(h,ms),b=K.best(h,ms,...l.pos);
- $('wn').textContent=`ตอนนี้ ${K.clock(ms)} ${w?K.word(w):h===undefined?'กำลังดูอากาศ':'ไม่รู้อากาศ'} ${dark?K.moonWord(M0):`ตะวันตก ${K.clock(set)}`}`;
- $('wb').textContent=b?`${b.bad?'ฝนน้อยสุด':'น่าขึ้นสุด'}${b.day} ${b.span} ${b.why}`:`ตะวันขึ้น ${K.clock(rise)} ตก ${K.clock(set)}`;$('wc').hidden=!h}
+ $('wn').textContent=`${w?.y?'':'ตอนนี้ '}${K.clock(ms)} ${w?K.word(w)+(w.y?` (ปี ${w.y})`:''):h===undefined?'กำลังดูอากาศ':'ไม่รู้อากาศ'} ${dark?K.moonWord(M0):`ตะวันตก ${K.clock(set)}`}`;
+ $('wb').textContent=b?`${b.bad?'ฝนน้อยสุด':'น่าขึ้นสุด'}${b.day} ${b.span} ${b.why}`:`ตะวันขึ้น ${K.clock(rise)} ตก ${K.clock(set)}`;$('wc').hidden=!h;$('wc').textContent=w?.y?`ดึงพยากรณ์ไม่ได้ ใช้อากาศปี ${w.y} จาก NASA`:'พยากรณ์ MET Norway ขึ้นจริงเช็กอุทยานก่อน'}
 async function wx(){const i=sel;wxText();const h=await K.load(...LEVELS[i].pos);wxOf[i]=h;if(i===sel){skyAt=0;if(G.mode==='menu')wxText()}}
 setInterval(()=>{if(G.mode==='menu')wxText()},3e4);
 const lockSvg='<svg viewBox="0 0 24 24" width="20" height="20"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.500"/></svg>';
@@ -312,7 +312,7 @@ const starSvg=on=>`<svg width="46" height="46" viewBox="0 0 24 24"><path d="M12 
 const stamp=()=>{const ms=nowMs(),h=K.sunAt(ms,...lv.pos).alt,M0=K.moonAt(ms,...lv.pos),d=new Date(ms+252e5);
  return{night:h<-1,at:G.mode==='win'?1:clamp(G.top/lv.L,.02,.98),prof:Array.from({length:101},(_,i)=>at(H,i/100*lv.L)/at(H,lv.L)),
   info:`${lv.at}${lv.alt?` สูง ${lv.alt.toLocaleString('en')} ม.`:''}${lv.gk==='est'?'':` ทางจริงชัน${lv.gk==='max'?'สุด':''} ${Math.round(lv.grade)}%`}`,
-  when:`${d.getUTCDate()} ${'ม.ค. ก.พ. มี.ค. เม.ย. พ.ค. มิ.ย. ก.ค. ส.ค. ก.ย. ต.ค. พ.ย. ธ.ค.'.split(' ')[d.getUTCMonth()]} ${K.clock(ms)}${hasW?' '+K.word(W):''}${h<-1&&M0.alt>0?' '+K.moonWord(M0):''}`}};
+  when:`${d.getUTCDate()} ${'ม.ค. ก.พ. มี.ค. เม.ย. พ.ค. มิ.ย. ก.ค. ส.ค. ก.ย. ต.ค. พ.ย. ธ.ค.'.split(' ')[d.getUTCMonth()]} ${K.clock(ms)}${hasW&&!W.y?' '+K.word(W):''}${h<-1&&M0.alt>0?' '+K.moonWord(M0):''}`}};
 let result=null,shot=null; // ผลรอบล่าสุด กับภาพฉากสำหรับหน้าแชร์
 function finish(mode,r,label){G.mode=mode;G.hold=false;G.winT=0;result={name:lv.name,place:lv.name,n:sel+1,time:fmt(G.time),ing:[...G.got],...r,...stamp()};
  $('stars').hidden=mode!=='win';$('stars').innerHTML=[0,1,2].map(i=>starSvg(i<r.stars)).join('');$('et').textContent=r.head;$('es').textContent=r.sub;

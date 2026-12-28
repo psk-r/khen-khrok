@@ -1,6 +1,6 @@
 /* เวลาจริง ดวงอาทิตย์ ดวงจันทร์ และอากาศของแต่ละดอย
    ตำแหน่งดาวคำนวณเองในเครื่องผู้เล่น (สูตรดาราศาสตร์ความละเอียดต่ำ คลาดไม่เกินราว 1 องศา)
-   อากาศจาก MET Norway (CC BY 4.0) ส่งไปแค่พิกัดของดอย ดึงไม่ได้ก็ใช้ฟ้าโปร่ง */
+   อากาศจาก MET Norway (CC BY 4.0) ส่งไปแค่พิกัดของดอย ดึงไม่ได้ใช้อากาศวันเดียวกันจากสถิติ 1 ปีของ NASA POWER (wx-year.txt) ไม่มีอีกก็ฟ้าโปร่ง */
 window.KrokSky = (() => {
   const rad = Math.PI / 180, HOUR = 36e5, TZ = 7 * HOUR, TTL = HOUR;
   const { sin, cos, tan, asin, atan2, acos } = Math, E = 23.4397 * rad;
@@ -59,6 +59,23 @@ window.KrokSky = (() => {
       };
     });
   }
+  // อากาศ 48 ชั่วโมงจากวันและชั่วโมงเดียวกันในสถิติ 1 ปี y = ปี พ.ศ. ของข้อมูล โหลดไฟล์เฉพาะตอนดึงพยากรณ์ไม่ได้
+  let year = null;
+  const RAIN = [0, 0, .5, 1.5, 4];
+  function past(txt, k, ms) {
+    const L = txt.split('\n'), row = L.find(l => l.startsWith(k + ' '))?.slice(k.length + 1), t0 = Date.parse(L[0] + 'T00:00:00+07:00');
+    if (!row || !(t0 > 0)) return null;
+    return Array.from({ length: 48 }, (_, i) => {
+      const t = Math.floor(ms / HOUR) * HOUR + i * HOUR, d = new Date(t + TZ), Y = new Date(t0 + TZ).getUTCFullYear();
+      const at = y => Date.UTC(y, d.getUTCMonth(), d.getUTCMonth() === 1 ? Math.min(28, d.getUTCDate()) : d.getUTCDate(), d.getUTCHours()) - TZ;
+      const s = at(Y) >= t0 ? at(Y) : at(Y + 1), n = row.charCodeAt((s - t0) / HOUR) - 65, q = n % 5;
+      return { t, cloud: Math.floor(n / 5) / 3, fog: q === 1 ? .4 : 0, rain: RAIN[q], thunder: false, y: new Date(s + TZ).getUTCFullYear() + 543 };
+    });
+  }
+  async function history(k, ms) {
+    try { return past(await (year ??= fetch('wx-year.txt').then(r => { if (!r.ok) throw r.status; return r.text(); })), k, ms); }
+    catch { year = null; return null; }
+  }
   async function load(lat, lon) {
     const k = lat.toFixed(2) + ',' + lon.toFixed(2), key = 'krok.wx.' + k;
     let c = mem[k]; if (!c) try { c = JSON.parse(localStorage.getItem(key)); } catch {}
@@ -71,8 +88,8 @@ window.KrokSky = (() => {
       if (!f.h.length) throw 'empty';
       mem[k] = c = f; try { localStorage.setItem(key, JSON.stringify(c)); } catch {}
       return c.h;
-    } catch { // ใช้พยากรณ์เก่าที่ยังครอบคลุมเวลานี้ ไม่มีก็ null (ฟ้าโปร่ง) แล้วรอ 5 นาทีค่อยลองใหม่
-      const h = now(c?.h, Date.now()) ? c.h : null; mem[k] = { at: Date.now() - TTL + 3e5, h }; return h;
+    } catch { // ใช้พยากรณ์เก่าที่ยังครอบคลุมเวลานี้ ไม่มีก็ใช้สถิติปีก่อน แล้วรอ 5 นาทีค่อยลองใหม่
+      const h = now(c?.h, Date.now()) ? c.h : await history(k, Date.now()); mem[k] = { at: Date.now() - TTL + 3e5, h }; return h;
     }
     finally { clearTimeout(timer); }
   }
@@ -82,7 +99,7 @@ window.KrokSky = (() => {
 
   // ช่วง 3 ชั่วโมงกลางวันที่ฝน ฟ้าคะนอง หมอก และแดดเที่ยงน้อยที่สุด ต้องจบก่อนพระอาทิตย์ตก 1 ชั่วโมง
   function best(h, ms, lat, lon) {
-    if (!h) return null; let top = null;
+    if (!h || h[0]?.y) return null; let top = null;
     for (const day of [ms, ms + 864e5]) {
       const { rise, set } = sunTimes(day, lat, lon);
       h.forEach((a, i) => {
@@ -101,5 +118,5 @@ window.KrokSky = (() => {
     };
   }
   const moonWord = m => m.lit > .97 ? 'จันทร์เต็มดวง' : m.lit < .03 ? 'คืนเดือนมืด' : `จันทร์${m.waxing ? 'ข้างขึ้น' : 'ข้างแรม'} ${Math.round(m.lit * 100)}%`;
-  return { moonWord, sunAt, moonAt, sunTimes, load, now, best, word, clock, parse, CLEAR };
+  return { moonWord, sunAt, moonAt, sunTimes, load, past, now, best, word, clock, parse, CLEAR };
 })();
