@@ -74,9 +74,9 @@ const M=(c,o={})=>new T.MeshStandardMaterial({color:c,flatShading:true,roughness
 const mesh=(g,m,x=0,y=0,z=0,p)=>{const o=new T.Mesh(g,m.isMaterial?m:M(m));o.position.set(x,y,z);o.castShadow=true;p&&p.add(o);return o};
 const box=(w,h,d)=>new T.BoxGeometry(w,h,d), cyl=(a,b,h,n=8)=>new T.CylinderGeometry(a,b,h,n), ico=(r,d=0)=>new T.IcosahedronGeometry(r,d);
 
-const skyM=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{a:{value:new T.Color()},b:{value:new T.Color()},s:{value:V(-.45,.3,-.84).normalize()},g:{value:new T.Color()},v:{value:1}},
+const skyM=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{a:{value:new T.Color()},b:{value:new T.Color()},s:{value:V(-.45,.3,-.84).normalize()},g:{value:new T.Color()},v:{value:1},q:{value:0},w:{value:new T.Color()}},
  vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:'varying vec3 p;uniform vec3 a,b,s,g;uniform float v;void main(){vec3 d=normalize(p);float h=clamp(d.y*1.7+.06,0.,1.);vec3 c=mix(b,a,pow(h,.75));float k=max(dot(d,s),0.);c=mix(c,g,smoothstep(.9965,.9972,k)*v);c+=g*pow(k,14.)*.28*v;gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}'});
+ fragmentShader:'varying vec3 p;uniform vec3 a,b,s,g;uniform float v,q;uniform vec3 w;float n1(vec2 e){vec2 i=floor(e),f=fract(e);f=f*f*(3.-2.*f);vec4 k=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1.,0.),vec2(127.1,311.7)),dot(i+vec2(0.,1.),vec2(127.1,311.7)),dot(i+1.,vec2(127.1,311.7))))*43758.5);return mix(mix(k.x,k.y,f.x),mix(k.z,k.w,f.x),f.y);}void main(){vec3 d=normalize(p);float h=clamp(d.y*1.7+.06,0.,1.);vec3 c=mix(b,a,pow(h,.75));float k=max(dot(d,s),0.);c=mix(c,g,smoothstep(.9965,.9972,k)*v);c+=g*pow(k,14.)*.28*v;if(q>.01&&d.y>-.05){vec2 e=d.xz/(d.y+.22)*2.2;float m=n1(e)*.6+n1(e*2.3+7.)*.4;c=mix(c,w*mix(.62,1.12,m),q*smoothstep(-.05,.12,d.y)*mix(smoothstep(.5,.7,m),1.,q));}gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}'});
 const sky=new T.Group();scene.add(sky);sky.add(new T.Mesh(new T.SphereGeometry(700,32,20),skyM));
 const ridges=[[420,120,.72],[330,80,.5],[250,42,.3]].map(([r,h,k],n)=>{const pos=[],q=rng(n+5),N=90,hs=[];
  for(let i=0;i<N;i++)hs.push(h*(.35+.4*Math.abs(Math.sin(i*.37+n*2))+.35*q()));hs.push(hs[0]);
@@ -104,18 +104,18 @@ const nowMs=()=>fakeT??Date.now();
 const dirOf=(o,face,min=-90)=>{const a=(o.az-face)*Math.PI/180,h=Math.max(o.alt,min)*Math.PI/180;return V(Math.sin(a)*Math.cos(h),Math.sin(h),-Math.cos(a)*Math.cos(h))};
 function paintSky(){const ms=nowMs(),[la,lo]=lv.pos,S0=K.sunAt(ms,la,lo),M0=K.moonAt(ms,la,lo),h=S0.alt;
  let i=0;while(i<SKY.length-2&&h>SKY[i+1][0])i++;const f=clamp((h-SKY[i][0])/(SKY[i+1][0]-SKY[i][0]),0,1),mix=k=>SKY[i][k].clone().lerp(SKY[i+1][k],f);
- const day=smooth(-8,10,h),wet=clamp(W.rain/2,0,1),gloom=clamp(Math.max(smooth(.45,1,W.cloud)*.75,wet*.9,W.thunder?.95:0),0,1),fog=clamp(Math.max(W.fog,wet*.35),0,1);
- const grey=hue('#2a3450').lerp(hue('#aebac2'),day),low=mix(2).lerp(grey,gloom*.85).lerp(hue('#2c3654').lerp(hue('#dfe5e4'),day),fog*.8),high=mix(1).lerp(grey.clone().multiplyScalar(.8),gloom*.85).lerp(low,fog*.9),clear=(1-gloom)*(1-fog*.9);
+ const day=smooth(-8,10,h),wet=clamp(W.rain/2,0,1),gloom=clamp(Math.max(smooth(.35,.88,W.cloud)*.92,wet*.95,W.thunder?.95:0),0,1),fog=clamp(Math.max(W.fog,wet*.35),0,1);
+ const grey=hue('#2a3450').lerp(hue('#a3a9ad'),day),low=mix(2).lerp(grey,gloom*.95).lerp(hue('#2c3654').lerp(hue('#dfe5e4'),day),fog*.8),high=mix(1).lerp(grey.clone().multiplyScalar(.62),gloom*.95).lerp(low,fog*.9),clear=(1-gloom)*(1-fog*.9);
  const low2=o=>({az:o.az,alt:o.alt>0?14*(1-Math.exp(-o.alt/6))+o.alt*.04:o.alt}),sd=dirOf(low2(S0),lv.face),md=dirOf(low2(M0),lv.face), // ทิศตรงจริง แต่ปรับความสูงให้พ้นสันเขาแต่ยังอยู่ในจอ
- u=skyM.uniforms,rs=dirOf(S0,lv.face),rm=dirOf(M0,lv.face);u.a.value.copy(high);u.b.value.copy(low);u.g.value.copy(mix(3));u.s.value.copy(sd);u.v.value=smooth(-5,-.5,h)*clear;
+ u=skyM.uniforms,rs=dirOf(S0,lv.face),rm=dirOf(M0,lv.face);u.a.value.copy(high);u.b.value.copy(low);u.g.value.copy(mix(3));u.s.value.copy(sd);u.v.value=smooth(-5,-.5,h)*clear;u.q.value=smooth(.2,.9,Math.max(W.cloud,wet))*(1-fog*.8);u.w.value.copy(low).lerp(WHITE,.35*day*(1-gloom)).multiplyScalar(lerp(1,.9,gloom));
  scene.fog.color.copy(low);scene.fog.near=lerp(45,6,fog);scene.fog.far=lerp(210,62,fog);
  const far=high.clone().lerp(hue('#1d4a5a').multiplyScalar(lerp(.35,1,day)),.45);ridges.forEach(m=>m.material.color.copy(far).lerp(low,lerp(m.userData.k,1,fog*.9)));
- cloudM.color.copy(low).lerp(WHITE.clone().multiplyScalar(lerp(.35,1,day)),.6);cloudM.emissiveIntensity=lerp(.03,.25,day);
+ cloudM.color.copy(low).lerp(WHITE.clone().multiplyScalar(lerp(.35,1,day)),.6*(1-gloom*.8));cloudM.emissiveIntensity=lerp(.03,.25,day)*(1-gloom*.8);
  starM.opacity=smooth(-5,-13,h)*clear;const mv=smooth(-2,3,M0.alt)*clear*lerp(1,.45,day);moon.visible=mv>.02;moon.material.opacity=mv;moon.position.copy(md).multiplyScalar(600);
  drawMoon(M0.lit);{const r=rm.clone().cross(V(0,1,0)).normalize(),p=r.clone().cross(rm);moon.material.rotation=Math.atan2(rs.dot(p),rs.dot(r))}
  const ml=smooth(0,12,M0.alt)*M0.lit*(1-gloom*.7),bySun=h>-3;lightDir.copy(bySun?dirOf(S0,lv.face,16):M0.alt>0?dirOf(M0,lv.face,25):V(-.4,.85,.25).normalize());
- sun.color.copy(bySun?mix(4):hue('#a9c0ff'));sun.intensity=bySun?lerp(.5,2.6,smooth(-3,12,h))*(1-gloom*.7)*(1-fog*.4):.45+1.1*ml;
- hemi.color.copy(hue('#8fa6e8').lerp(WHITE,day));hemi.userData.i=lerp(.8,1.5,day)*(1-gloom*.12);lamp.userData.i=(1-smooth(-6,4,h))*17;document.body.classList.toggle('night',h<0);
+ sun.color.copy(bySun?mix(4):hue('#a9c0ff'));sun.intensity=bySun?lerp(.5,2.6,smooth(-3,12,h))*(1-gloom*.93)*(1-fog*.4):.45+1.1*ml;
+ hemi.color.copy(hue('#8fa6e8').lerp(WHITE.clone().lerp(hue('#c3ced8'),gloom),day));hemi.userData.i=lerp(.8,1.5,day)*(1-gloom*.08);lamp.userData.i=(1-smooth(-6,4,h))*17;document.body.classList.toggle('night',h<0);
  {const at2=o=>`translate(${(clamp((o.ha+95)/190,0,1)*276+12).toFixed(1)} ${(38-Math.sin(Math.max(0,o.alt)*Math.PI/180)*27).toFixed(1)})`,rx=Math.abs(1-2*M0.lit)*7; // ฟ้าในแผนที่เล็ก ซ้าย = ตะวันออก ขวา = ตะวันตก
   $('map').style.background=`linear-gradient(#${high.getHexString()},#${low.getHexString()})`;
   $('orb').innerHTML=(h>-1?`<circle r="6.500" transform="${at2(S0)}" fill="#ffd75e" stroke="#fff6e2" stroke-width="1.500" opacity="${lerp(.35,1,clear)}"/>`:'')+(M0.alt>0?`<g transform="${at2(M0)} scale(${M0.waxing?1:-1} 1)" opacity="${lerp(.35,1,clear)*lerp(1,.6,day)}"><circle r="7" fill="#7f8bb3" opacity=".45"/><path d="M0-7A7 7 0 0 1 0 7A${rx.toFixed(2)} 7 0 0 ${M0.lit>.5?1:0} 0-7" fill="#fff8dc"/></g>`:'')}
