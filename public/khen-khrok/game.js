@@ -157,11 +157,12 @@ const torso=new T.Group();torso.position.y=.88;man.add(torso);
 mesh(cyl(.33,.25,.72,8),shirt,0,.42,0,torso);const sash=[mesh(cyl(.29,.3,.2,8),new T.MeshStandardMaterial({map:checkT,roughness:1}),0,.06,0,torso),mesh(box(.12,.42,.05),new T.MeshStandardMaterial({map:checkT}),.2,-.12,.26,torso)];
 const head=new T.Group();head.position.set(0,.95,0);torso.add(head);
 mesh(ico(.24,1),skin,0,.05,0,head);const ngob=[mesh(cyl(.05,.6,.3,12),straw,0,.27,0,head),mesh(cyl(.6,.57,.04,12),M('#b98f42'),0,.115,0,head)];
-mesh(box(.05,.07,.03),M('#1a1a1a'),-.09,.06,-.225,head);mesh(box(.05,.07,.03),M('#1a1a1a'),.09,.06,-.225,head);mesh(box(.24,.05,.04),M('#2a1b12'),0,-.05,-.23,head);
+const eyes=[mesh(box(.05,.07,.03),M('#1a1a1a'),-.09,.06,-.225,head),mesh(box(.05,.07,.03),M('#1a1a1a'),.09,.06,-.225,head),mesh(box(.24,.05,.04),M('#2a1b12'),0,-.05,-.23,head)];
 const sak=new T.Group();sak.position.set(0,.45,.34);sak.rotation.z=.7;torso.add(sak);mesh(cyl(.07,.13,1.15,8),M('#9a6636'),0,0,0,sak);
 const arms=[-1,1].map(s=>{const a=limb(shirt,.11,.1,.36,s*.38,.72,0,torso);const f=limb(fore,.085,.07,.42,0,-.34,0,a);mesh(ico(.1),skin,0,-.44,0,f);return{a,f}});
 const legs=[-1,1].map(s=>{const a=limb(pants,.15,.13,.42,s*.16,.9,0,man);const f=limb(shin,.09,.07,.42,0,-.4,0,a);mesh(box(.16,.1,.32),shoe,0,-.43,-.06,f);return{a,f}});
-const CO=window.KrokWear(T,{M,mesh,box,cyl:(...a)=>new T.CylinderGeometry(...a),ico},{torso,head,sak,arms,legs,shirt,fore,pants,shin,boot:shoe,check:sash,hat:ngob});
+const body={torso,head,sak,arms,legs,shirt,fore,pants,shin,boot:shoe,check:sash,hat:ngob,man,eyes};
+const CO=window.KrokWear(T,{M,mesh,box,cyl:(...a)=>new T.CylinderGeometry(...a),ico},body),MUG=window.KrokMug(T,{M,mesh,box,cyl:(...a)=>new T.CylinderGeometry(...a),ico},body);
 
 /* ---------- เส้นทาง ---------- */
 const OFF=80; let lv,world,H,S,C,objs,rests,rocks=[];
@@ -246,6 +247,7 @@ const smoke=(p,v,c,o=.35,d=.9,s=1)=>{if(!mist.length)return;const m=mist[mi++%mi
 const splash=(p,n,c,k=1,s=1)=>{for(;n--&&spray.length;){const d=spray[wi++%spray.length];d.m.position.copy(p);d.m.material.color.set(c);d.t=.55;d.s=s;d.v.set((Math.random()-.5)*3.4*k,(1.4+Math.random()*2)*k,(Math.random()-.2)*2.4*k);d.m.visible=true}};
 const wetNow=()=>rainL.visible?rainU.k.value:-1; // -1 = ทางแห้ง
 // เอฟเฟกต์คนเข็น: แห้ง = ฝุ่นฟุ้งตามความเร็ว เปียก = น้ำกับโคลน หนาวหรือหมอก = ไอหายใจ แรงใกล้หมด = เหงื่อ
+const dimC=c=>hue(c).multiplyScalar(lerp(.45,1,smooth(-8,6,sunH)));
 function runFx(dt,mv,push,sw,was){const g=G,w=wetNow(),sp=Math.abs(mv),dark=lerp(.45,1,smooth(-8,6,sunH)),tint=c=>hue(c).multiplyScalar(dark),loc=(x,y,z)=>hero.localToWorld(tmp.set(x,y,z)).clone();
  if((sw>0)!==(was>0)&&(push||sp>.3)){const p=loc(man.position.x+(sw>0?.22:-.22),.08,man.position.z+.45); // เท้าแตะพื้น
   if(w>=0){splash(p,3+Math.round(w*5),tint('#cfe2ee'),.7+w*.5);splash(p,2+Math.round(w*2),tint('#7a4426'),.8,1.25)}else smoke(p,V((Math.random()-.5)*.5,.45,.9+sp*.2),tint('#e8b48c'),.4,.8,.8+sp*.12)}
@@ -259,6 +261,10 @@ const puff=(p,n=1,c='#e8a878')=>{for(;n--&&dust.length;){const d=dust[di++%dust.
 let AC,master,grind,amb,muted=store.get('mute',false),beat=0,nextN=0;
 function audio(){if(AC){AC.state==='suspended'&&AC.resume();return}try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=muted?0:.5;master.connect(AC.destination);
  const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1);const n=AC.createBufferSource();n.buffer=b;n.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=170;grind=AC.createGain();grind.gain.value=0;n.connect(f).connect(grind).connect(master);n.start();amb=window.KrokSound(AC,master,n)}catch{AC=null}}
+// เสียงหอบ: ลมหายใจเข้าออก ยิ่งระดับสูงยิ่งดัง
+let airB;function haa(n){if(!AC)return;if(!airB){airB=AC.createBuffer(1,AC.sampleRate*.5,AC.sampleRate);const d=airB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+ const d=[0,.3,.24,.2,.17,.5][n];for(const[k,f]of[[0,1500],[1,820]]){const w=AC.currentTime+k*d,s=AC.createBufferSource(),b=AC.createBiquadFilter(),a=AC.createGain();s.buffer=airB;b.type='bandpass';b.frequency.value=f;b.Q.value=2.2;a.gain.setValueAtTime(.0001,w);a.gain.linearRampToValueAtTime((k?.3:.16)+n*.05,w+d*.3);a.gain.linearRampToValueAtTime(.0001,w+d*.95);s.connect(b).connect(a).connect(master);s.start(w);s.stop(w+d)}
+ if(n>3)tone(n===5?700:340,n===5?.2:d,n===5?.9:d,.07,'triangle',n===5?1300:210)}
 function tone(f,t=0,d=.3,g=.2,type='sine',to){if(!AC)return;const w=AC.currentTime+t,o=AC.createOscillator(),a=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,w);to&&o.frequency.exponentialRampToValueAtTime(to,w+d);a.gain.setValueAtTime(g,w);a.gain.exponentialRampToValueAtTime(.0008,w+d);o.connect(a).connect(master);o.start(w);o.stop(w+d)}
 const ranat=(f,t,g=.13)=>{tone(f,t,.32,g);tone(f*3.9,t,.07,g*.4)};
 const sfx={hup:()=>tone(150,0,.16,.16,'sawtooth',95),hit:()=>{tone(110,0,.3,.5,'square',38);tone(70,0,.4,.5,'sine',30)},get:()=>[0,1,2].forEach(i=>ranat([784,988,1175][i],i*.07,.22)),fail:()=>tone(420,0,.8,.25,'triangle',70),rest:()=>[523,659,784].forEach((f,i)=>ranat(f,i*.1,.18)),win:()=>[523,587,659,784,880,1047,880,1047,1175,1568].forEach((f,i)=>ranat(f,i*.13,.26)),moo:()=>tone(130,0,.8,.18,'sawtooth',85)};
@@ -277,8 +283,10 @@ const pitRim=M('#a9532b'),pitIn=M('#5b2a17'),pitDeep=M('#34180e'),pitWater=new T
 function pitObj(q){const g=new T.Group(),n=11,k=Array.from({length:n},()=>.85+q()*.35),disc=(r,y,m)=>{const p=[];for(let i=0;i<n;i++){const a=i/n*6.283,b=(i+1)/n*6.283,u=r*k[i],v=r*k[(i+1)%n];p.push(0,y,0,Math.cos(b)*v*1.25,y,-Math.sin(b)*v,Math.cos(a)*u*1.25,y,-Math.sin(a)*u)}const e=new T.BufferGeometry(),l=[];for(let i=0;i<p.length;i+=9)l.push(...p.slice(i,i+3),...p.slice(i+6,i+9),...p.slice(i+3,i+6));e.setAttribute('position',new T.Float32BufferAttribute(l,3));e.computeVertexNormals();const o=new T.Mesh(e,m);o.receiveShadow=true;g.add(o);return o};
  disc(1.12,.0,pitRim);disc(.92,.02,pitIn);disc(.58,.04,pitDeep);const w=disc(.86,.06,pitWater);w.visible=false;g.userData.w=w;
  for(let i=0;i<n;i+=2){const a=i/n*6.283,c=mesh(ico(.16+q()*.1),pitRim,Math.cos(a)*1.3*k[i],.03,-Math.sin(a)*1.05*k[i],g);c.scale.y=.6}return g}
+const COOL=[['หล่อไหมล่ะ','ขอเก๊กแป๊บ','กล้องอยู่ไหน','หล่อจนครกอาย'],['สวยไหมคะ','ขอมุมซ้ายค่ะ','จุ๊บ ๆ','สวยสู้ดอย']];
+const PANT=[['ยิ้มสู้!','สบายมาก','ชิล ๆ เลย','ถ่ายรูปหน่อย','แค่นี้เอง'],['ฟู่ว…','ขอหายใจแป๊บ','แฮ่ก'],['แฮ่ก ๆ ๆ','ปอดอยู่ไหน','ใครขโมยอากาศ'],['แฮ่กกก แฮ่กกก','ลิ้นห้อยแล้ว','เห็นดาวกลางวัน'],['ฮืออ หมุนไปหมด','โทรบอกแม่ที','ขาหายไปไหน'],['…วิญญาณออกแล้ว','เห็นคุณยายกวักมือ','ฝากครกด้วยนะ']];
 const LINE={pit:['ตกหลุม!','ใครขุดไว้วะ','ถนนพังอีกแล้ว','โครงเครง ๆ'],push:['ฮึบ!','เอ้า ฮุยเลฮุย!','ใครใช้ให้เข็นวะ','หลังจะหัก','อีกนิดเดียว…มั้ง','ไม่น่ารับปากเลย','หนักกว่าหนี้อีก'],tired:['ไม่ไหวแล้วโว้ย!','ครกกูววว!','กลับมาก่อนนน!'],hit:['โอ๊ย!','เจ็บนะเว้ย!','มองทางหน่อย!'],rest:['ค่อยยังชั่ว','ขอพักแป๊บ','ลมเย็นดีแท้'],slip:['ไหลแล้ว ๆ','เข็นต่อเร็ว!'],down:['ทางลง สบายละ','ไปเองเลยลูก','ได้พักแขนแล้ว']};
-function reset(){Object.assign(G,{seen:{},s:0,x:0,tx:0,v:0,pow:100,hold:false,tired:false,turbo:0,time:0,falls:0,got:[],side:0,face:0,shake:0,rockT:6,inRest:-1,winT:0,top:0,down:false});rocks.forEach(r=>world.remove(r.o));rocks=[];objs.forEach(o=>{o.done=false;o.o.visible=true});krok.rotation.set(0,0,0);krokSpin.position.set(0,RAD,0);man.position.set(0,0,0);hudIng();hudLife()}
+function reset(){Object.assign(G,{idle:0,turn:0,pant:0,puffed:0,huff:0,stops:0,cool:0,seen:{},s:0,x:0,tx:0,v:0,pow:100,hold:false,tired:false,turbo:0,time:0,falls:0,got:[],side:0,face:0,shake:0,rockT:6,inRest:-1,winT:0,top:0,down:false});rocks.forEach(r=>world.remove(r.o));rocks=[];objs.forEach(o=>{o.done=false;o.o.visible=true});krok.rotation.set(0,0,0);krokSpin.position.set(0,RAD,0);man.position.set(0,0,0);hudIng();hudLife()}
 const hudIng=()=>[...$('ing').children].forEach((e,i)=>e.classList.toggle('on',G.got.includes(i)));
 const krokSvg='<svg viewBox="0 0 24 24"><path d="M3 4h18l-2 8c-1 3-3 4-3 6l2 3H6l2-3c0-2-2-3-3-6z" fill="#6d727c" stroke="#1c2550" stroke-width="1.500" stroke-linejoin="round"/></svg>';
 const hudLife=()=>{const n=lv.life-G.falls;$('life').setAttribute('aria-label',`ครกหลุดมือได้อีก ${n} ครั้ง`);$('life').innerHTML=Array.from({length:lv.life},(_,i)=>krokSvg.replace('<svg',i<n?'<svg':'<svg class="x"')).join('')};
@@ -442,9 +450,26 @@ function pose(dt){
  let lean=push?-.66:-.42,arm=push?1.95:1.75,bend=.15;
  if(g.mode==='menu'){lean=-.38+Math.sin(clock*2)*.03}
  if(g.tired){lean=-.35;arm=2.7+Math.sin(clock*16)*.4}
- torso.rotation.x=lean;head.rotation.x=-lean*.7;torso.position.y=.88+Math.abs(sw)*.05*(mv?1:0);
- arms.forEach((a,i)=>{a.a.rotation.x=arm+(g.tired?(i?.5:-.5)*Math.sin(clock*13):0);a.f.rotation.x=bend});
- const amp=clamp(Math.abs(mv)*.28,0,.9);legs.forEach((l,i)=>{const p=i?sw:-sw;l.a.rotation.x=.12+p*amp+(amp<.1?(i?.4:-.35):0);l.f.rotation.x=-.25-Math.max(0,-p)*amp*.9});sak.visible=true;
+ // ปล่อยมือ: หันมายิ้ม (แรงเกิน 60) หรือหอบตามระดับ ยิ่งหยุดหอบบ่อยหรือครกหลุดมือยิ่งหอบหนักขึ้น
+ const lazy=play&&!g.hold&&!g.tired;g.idle=lazy?g.idle+dt:0;const look=lazy&&g.idle>.3;g.turn+=((look?1:0)-g.turn)*Math.min(1,(look?9:16)*dt);if(g.turn<.01)g.turn=0;const U=g.turn;
+ if(look){let n=0;if(g.pow<60){if(!g.puffed){g.puffed=1;g.stops++}n=Math.min(5,Math.ceil((60-g.pow)/15+.01)+Math.min(4,g.falls+Math.floor((g.stops-1)/2)))}else g.puffed=0;
+  // แรงเกิน 80: เก๊กหล่อ เก๊กสวย สลับกันทุกครั้งที่หยุด
+  if(g.pow>80){if(!g.cool){g.posed=1-(g.posed||0);g.cool=1+g.posed;g.pant=-1}}else if(g.cool){g.cool=0;g.pant=-1}
+  if(n!==g.pant||g.idle-dt<=.3){if(sayT<=0||n>g.pant||g.idle-dt<=.3)if(g.time>2)say(g.cool?pick(COOL[g.cool-1]):n?`${pick(PANT[n])} (หอบ Lv.${n})`:pick(PANT[0]),1.6);g.pant=n;g.huff=0}
+  if(n&&dt&&(g.huff-=dt)<=0){g.huff=[0,1.1,.75,.55,.42,1.3][n];haa(n);const h=s=>head.localToWorld(tmp.set(s,-.1,-.4)).clone();smoke(h(0),V((Math.random()-.5)*.4,.35,1.2),dimC('#fff'),.16+n*.04,.6,.35+n*.1);
+   if(n>1)splash(head.localToWorld(tmp.set((Math.random()<.5?-1:1)*.3,.25,0)).clone(),n,dimC('#bfe6ff'),.8,1.1);
+   if(n===3||n===4)for(const s of[-1,1])smoke(head.localToWorld(tmp.set(s*.34,.08,0)).clone(),head.localToWorld(tmp.set(s*2.4,.3,0)).clone().sub(head.getWorldPosition(new T.Vector3())).multiplyScalar(.5),dimC('#fff'),.6,.6,.5)}}
+ else if(!lazy&&!U)g.cool=0;if(!lazy)g.puffed=0;
+ const pn=Math.max(0,g.pant),cl0=g.cool,br=pn?Math.sin(clock*[0,6,9,12,16,3][pn]):Math.sin(clock*3)*.4,sit=U*(pn===5?1:0);
+ if(U){lean=lerp(lean,[cl0===1?.24:cl0===2?.12:.1+br*.04,.08+br*.05,-.12+br*.1,-.4+br*.1,-.46+br*.13,.3+br*.04][pn],U);man.rotation.y+=U*Math.PI*(1-g.side);man.position.z+=U*(pn>2?.3:.42);man.position.y=-.62*sit}
+ torso.scale.set(1+U*br*.05*pn,1,1+U*br*.07*pn);{const d=sak.userData;sak.position.set(U*.62,lerp(.45,-.02,U),lerp(d.z,-.1,U));sak.rotation.set(d.r*(1-U)-U*lean,0,.7*(1-U));}
+ if(U&&cl0===2)man.rotation.z=Math.sin(clock*2.5)*.07*U;else man.rotation.z=0;
+ MUG.pose(U,cl0?5+cl0:pn,clock,dt,body.fz);
+ torso.rotation.x=lean;head.rotation.x=lerp(-lean*.7,-lean*1.1+.42+(pn>2?br*.12:0),U);head.rotation.z=U*(pn?pn>3?Math.sin(clock*5)*.16:0:cl0===1?-.16+Math.sin(clock*2)*.05:cl0===2?.24+Math.sin(clock*2.5)*.08:Math.sin(clock*4)*.14);torso.position.y=.88+Math.abs(sw)*.05*(mv?1:0);
+ arms.forEach((a,i)=>{a.a.rotation.x=arm+(g.tired?(i?.5:-.5)*Math.sin(clock*13):0);a.f.rotation.x=bend;
+  // ท่ามือตอนหันมา [ยกหน้า, กางออก, งอศอก]: ยิ้มโบกมือ เท้าเอว เท้าเข่า ห้อยแขน
+  const q=U&&(cl0===1?(i?[1.15,.05,1.75]:[-.25,.75,1.5]):cl0===2?(i?[2.7,.75,1.5]:[-.25,.75,1.5]):pn===0?(i?[.25,.55,.5]:[2.75,.25+Math.sin(clock*9)*.35,.25]):pn<3?[-.25,.75,1.5]:pn<5?[.95,.12,.1+br*.1]:[-.15,.6,.1]);a.a.rotation.x=U?lerp(a.a.rotation.x,q[0],U):a.a.rotation.x;a.a.rotation.z=U?(i?1:-1)*q[1]*U:0;if(U)a.f.rotation.x=lerp(bend,q[2],U)});
+ const amp=clamp(Math.abs(mv)*.28,0,.9);legs.forEach((l,i)=>{const p=i?sw:-sw;l.a.rotation.x=.12+p*amp+(amp<.1?(i?.4:-.35):0);l.f.rotation.x=-.25-Math.max(0,-p)*amp*.9;if(sit){l.a.rotation.x=lerp(l.a.rotation.x,1.45+Math.sin(clock*9+i*2)*.05,sit);l.a.rotation.z=(i?1:-1)*.28*sit;l.f.rotation.x=lerp(l.f.rotation.x,-.1,sit)}else{l.a.rotation.z=0;if(U&&pn>2){l.a.rotation.x+=.28*U;l.f.rotation.x-=.35*U}}});sak.visible=true;
  if(won){g.winT+=dt;const u=clamp(g.winT/1,0,1),e=u*u*(3-2*u);krokSpin.rotation.x=lerp(g.roll%(Math.PI*2),0,e);krok.rotation.z=-Math.PI/2*e;krokSpin.position.y=lerp(RAD,1,e);man.position.z=lerp(1.95,1.5,e);man.position.y=0;
   const pd=Math.abs(Math.sin(g.winT*5));torso.rotation.x=lerp(lean,-.2,e);if(u===1){sak.visible=false;poundS.visible=true;poundS.position.set(0,2.05+pd*.7,0);arms.forEach(a=>{a.a.rotation.x=1.75+pd*.55});if(pd<.1&&!g.pd){g.pd=1;tone(95,0,.16,.35,'sine',55);puff(hero.localToWorld(V(0,2.1,0)),3,pick(ING)[1])}if(pd>.5)g.pd=0}}
  else{krok.rotation.z=0;krokSpin.position.y=RAD;poundS.visible=false}
@@ -458,7 +483,7 @@ function pose(dt){
  const sl=at(S,g.s+2),tall=innerWidth<innerHeight;let p,l,k=calm?20:5;
  if(g.mode==='menu'){const a=-.75+Math.sin(clock*.25)*.12;p=P(0,0).add(V(Math.sin(a)*(tall?9.2:8),2.7,Math.cos(a)*(tall?9:7.8)+.9));l=P(0,0).add(V(0,tall?.3:.6,.9));}
  else if(won){const a=.9+g.winT*.22;p=P(g.s,0).add(V(Math.sin(a)*(tall?8.5:7),3.3,-Math.cos(a)*(tall?8.5:7)));l=P(g.s,0).add(V(0,tall?-.9:-.4,0));k=2.5}
- else{const back=(tall?7.6:7)+g.side*3.5;if(g.tired)k=9;p=P(g.s-back,g.x*.55,0);p.y=Math.max(p.y+3.1,at(H,g.s)+4.1-sl*back*.55);l=P(g.s+5.5,g.x*.35,1.1)}
+ else{const back=(tall?7.6:7)+g.side*3.5+g.turn*1.5;if(g.tired)k=9;p=P(g.s-back,g.x*.55,0);p.y=Math.max(p.y+3.1,at(H,g.s)+4.1-sl*back*.55);l=P(g.s+5.5-g.turn*3.4,g.x*.35,1.1-g.turn*.5)}
  if(snapCam){cp.copy(p);cl.copy(l);snapCam=false}else{const f=1-Math.exp(-k*dt);cp.lerp(p,f);cl.lerp(l,f)}
  cam.position.copy(cp);g.shake=Math.max(0,g.shake-dt);if(g.shake)cam.position.add(V((Math.random()-.5)*g.shake,(Math.random()-.5)*g.shake,0));cam.lookAt(cl);
  sky.position.copy(cam.position);tickSky(dt);
