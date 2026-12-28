@@ -7,24 +7,34 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem('krok.'+k))??d}
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
 /* ---------- ด่าน: ปรับความยากตรงนี้ ----------
-   ทุกด่านยาวเท่ากันเพื่อให้เล่นจบในเวลาใกล้กัน เรียงตามความสูงจริง (alt เมตรจากระดับน้ำทะเล)
-   slope แปลงจากความสูง ไม่ใช่ความชันจริงของดอย
+   ทุกด่านยาวเท่ากันเพื่อให้เล่นจบในเวลาใกล้กัน ดอยและภูเรียงตามความสูงจริง (alt เมตร, 0 = ไม่แสดง)
+   ส่วนกิ่ว เนิน และทางชันแทรกไว้ก่อนดอยที่อยู่ใกล้หรือยากพอกัน
+   grade ความชันเฉลี่ยของทางขึ้นจริงเป็น % (ความสูงที่ไต่หารระยะทาง) ที่มาอยู่ใน README
+     gk 'max' = มีแต่ค่าชันสูงสุด  'est' = ค่าประมาณ ไม่แสดงให้ผู้เล่นเห็น
+   ความชันในเกม = BASE ไล่ตามลำดับด่าน + REAL x ความชันจริง (สเกล log เทียบจากที่ชันน้อยสุดถึงมากสุด)
+     ใช้ค่า % ตรง ๆ ไม่ได้ เพราะ 6% แทบไม่ต้องออกแรง และถ้าเกิน .34 จะเริ่มเข็นไม่ขึ้น
    gap ระยะห่างศาลา  rock วินาทีต่อหินร่วง (0 = ไม่มี)  step ระยะห่างของบนทาง (น้อย = ถี่)
    buf [ทุกกี่ชิ้นเป็นควาย, เศษ]  bufV ความเร็วควาย  rice ทุกกี่ชิ้นเป็นข้าวเหนียว  life ครกหลุดมือได้กี่ครั้ง  par เวลาดาว */
-const LEN=200, SLOPE=[.2,.31];
+const LEN=200, BASE=[.17,.26], REAL=.07;
 const LEVELS=[
- {name:'ภูกระดึง',prov:'เลย',alt:1316,gap:60,rock:0,step:11,buf:[6,5],bufV:.45,rice:5,life:5,par:75,seed:11},
- {name:'ภูชี้ฟ้า',prov:'เชียงราย',alt:1442,gap:60,rock:0,step:9,buf:[6,5],bufV:.45,rice:5,life:3,par:75,seed:18},
- {name:'ดอยสุเทพ',prov:'เชียงใหม่',alt:1676,gap:60,rock:0,step:9,buf:[4,3],bufV:.45,rice:5,life:3,par:80,seed:25},
- {name:'ภูทับเบิก',prov:'เพชรบูรณ์',alt:1768,gap:60,rock:10,step:9,buf:[4,3],bufV:.45,rice:5,life:3,par:80,seed:32},
- {name:'ดอยม่อนจอง',prov:'เชียงใหม่',alt:1929,gap:60,rock:8,step:9,buf:[4,3],bufV:.5,rice:5,life:3,par:85,seed:39},
- {name:'ดอยภูคา',prov:'น่าน',alt:1980,gap:60,rock:5,step:9,buf:[5,3],bufV:.5,rice:5,life:3,par:85,seed:46},
- {name:'ภูสอยดาว',prov:'อุตรดิตถ์',alt:2120,gap:60,rock:7,step:8,buf:[3,0],bufV:.6,rice:5,life:3,par:90,seed:53},
- {name:'ดอยหลวงเชียงดาว',prov:'เชียงใหม่',alt:2175,gap:60,rock:5.5,step:8,buf:[4,3],bufV:.6,rice:8,life:3,par:95,seed:60},
- {name:'ดอยผ้าห่มปก',prov:'เชียงใหม่',alt:2285,gap:100,rock:5,step:8,buf:[4,3],bufV:.6,rice:5,life:3,par:100,seed:67},
- {name:'ดอยอินทนนท์',prov:'เชียงใหม่',alt:2565,gap:60,rock:4,step:7,buf:[3,0],bufV:.7,rice:5,life:3,par:110,seed:74}];
+ {name:'ภูกระดึง',at:'เลย',alt:1316,gap:60,rock:0,step:11,buf:[6,5],bufV:0.45,rice:5,life:5,par:75,grade:18,seed:11},
+ {name:'ภูชี้ฟ้า',at:'เชียงราย',alt:1442,gap:60,rock:0,step:9,buf:[6,5],bufV:0.45,rice:5,life:3,par:75,grade:16,seed:18},
+ {name:'กิ่วลม',at:'ห้วยน้ำดัง เชียงใหม่',alt:0,gap:60,rock:0,step:9,buf:[5,3],bufV:0.45,rice:5,life:3,par:80,grade:8,gk:'est',seed:25},
+ {name:'ดอยสุเทพ',at:'เชียงใหม่',alt:1676,gap:60,rock:0,step:9,buf:[4,3],bufV:0.45,rice:5,life:3,par:80,grade:6.3,seed:32},
+ {name:'ภูทับเบิก',at:'เพชรบูรณ์',alt:1768,gap:60,rock:10,step:9,buf:[4,3],bufV:0.45,rice:5,life:3,par:85,grade:8.4,seed:39},
+ {name:'ภูหลงถัง',at:'เชียงราย',alt:0,gap:60,rock:9,step:9,buf:[6,5],bufV:0.45,rice:5,life:3,par:90,grade:16,gk:'max',seed:46},
+ {name:'ดอยม่อนจอง',at:'เชียงใหม่',alt:1929,gap:60,rock:8,step:9,buf:[4,3],bufV:0.5,rice:5,life:3,par:90,grade:12,seed:53},
+ {name:'ดอยภูคา',at:'น่าน',alt:1980,gap:60,rock:5,step:9,buf:[5,3],bufV:0.5,rice:5,life:3,par:90,grade:6.4,seed:60},
+ {name:'เนินส่งญาติ',at:'ทางขึ้นภูสอยดาว',alt:0,gap:60,rock:7,step:8,buf:[4,3],bufV:0.5,rice:5,life:3,par:90,grade:15,gk:'est',seed:67},
+ {name:'เนินปราบเซียน',at:'ทางขึ้นภูสอยดาว',alt:0,gap:60,rock:6,step:8,buf:[5,3],bufV:0.5,rice:5,life:3,par:95,grade:15,gk:'est',seed:74},
+ {name:'ภูสอยดาว',at:'อุตรดิตถ์',alt:2120,gap:60,rock:7,step:8,buf:[3,0],bufV:0.6,rice:5,life:3,par:95,grade:26,seed:81},
+ {name:'ดอยหลวงเชียงดาว',at:'เชียงใหม่',alt:2175,gap:60,rock:5.5,step:8,buf:[4,3],bufV:0.6,rice:5,life:3,par:100,grade:11,seed:88},
+ {name:'ดอยผ้าห่มปก',at:'เชียงใหม่',alt:2285,gap:60,rock:5,step:8,buf:[4,3],bufV:0.6,rice:5,life:3,par:100,grade:10,seed:95},
+ {name:'กิ่วแม่ปาน',at:'ดอยอินทนนท์',alt:0,gap:60,rock:4.5,step:8,buf:[3,0],bufV:0.6,rice:5,life:3,par:105,grade:12,seed:102},
+ {name:'ดอยอินทนนท์',at:'เชียงใหม่',alt:2565,gap:60,rock:4,step:7,buf:[3,0],bufV:0.7,rice:5,life:3,par:110,grade:5.9,seed:109}];
 const LAST=LEVELS.length-1;
-LEVELS.forEach(l=>{l.L=LEN;l.slope=lerp(...SLOPE,(l.alt-LEVELS[0].alt)/(LEVELS[LAST].alt-LEVELS[0].alt))});
+const GR=LEVELS.map(l=>Math.log(l.grade)),G0=Math.min(...GR),G1=Math.max(...GR);
+LEVELS.forEach((l,i)=>{l.L=LEN;l.slope=lerp(...BASE,i/LAST)+REAL*(GR[i]-G0)/(G1-G0);l.peak=l.name.startsWith('กิ่ว')?l.name:'ยอด'+l.name});
 const ING=[['มะละกอ','#7dbb42'],['พริก','#d92b2b'],['มะนาว','#b6d93a'],['มะเขือเทศ','#f0522d'],['กระเทียม','#fff3dc']];
 const ICON=[
  '<path d="M12 3c5 3 7 9 5 14s-9 5-11 0S7 5 12 3z" fill="#7dbb42"/><path d="M12 7c3 3 4 7 2 10s-6 1-6-2 1-6 4-8z" fill="#ffb04a"/>',
@@ -137,7 +147,7 @@ function build(n){
  // ศาลา + ป้าย + ยอดเขา
  rests.forEach((r,i)=>{const o=sala(i+1);place(o,r,-6.3);o.rotation.x=0;world.add(o);const pad=mesh(box(4,1.6,5),M('#b0673f'),0,0,0,world);place(pad,r,-6.2,-.75);pad.rotation.x=0});
  const st=new T.Group();for(const x of[-1.4,1.4])mesh(cyl(.08,.08,2.4),M('#7b4a26'),x,1.2,-.1,st);const s1=sign(lv.name,3.4,.9);s1.position.y=2.2;st.add(s1);place(st,9,-5.2);st.rotation.x=0;st.rotation.y+=.35;world.add(st);
- const fin=new T.Group();for(const x of[-4.2,4.2])mesh(cyl(.13,.16,5),M('#7b4a26'),x,2.5,0,fin);const s2=sign('ยอด'+lv.name,8.4,1.3,'#1c2550','#ffc53d');s2.position.y=4.8;fin.add(s2);for(let i=0;i<13;i++){const f=mesh(new T.ConeGeometry(.24,.6,3),['#d92b2b','#ffc53d','#2f9f8f','#fff6e2'][i%4],-3.9+i*.65,3.85,0,fin);f.rotation.x=Math.PI}place(fin,L,0);fin.rotation.x=0;world.add(fin);
+ const fin=new T.Group();for(const x of[-4.2,4.2])mesh(cyl(.13,.16,5),M('#7b4a26'),x,2.5,0,fin);const s2=sign(lv.peak,8.4,1.3,'#1c2550','#ffc53d');s2.position.y=4.8;fin.add(s2);for(let i=0;i<13;i++){const f=mesh(new T.ConeGeometry(.24,.6,3),['#d92b2b','#ffc53d','#2f9f8f','#fff6e2'][i%4],-3.9+i*.65,3.85,0,fin);f.rotation.x=Math.PI}place(fin,L,0);fin.rotation.x=0;world.add(fin);
  // ของบนทาง
  const free=s=>!rests.some(r=>Math.abs(r-s)<9)&&s>22&&s<L-16,put=(type,o,s,x,y,e={})=>{place(o,s,x,y);world.add(o);objs.push({type,o,s,x,y,...e})};
  const used=[];ING.forEach((_,i)=>{let s=Math.round(L*(i+.75)/5.6);while(!free(s))s++;used.push(s);put('ing',ingObj(i),s,(q()<.5?-1:1)*(1+q()*1.6),1.1,{i})});
@@ -182,7 +192,7 @@ const show=id=>['menu','paused','end','share','hud'].forEach(k=>$(k).hidden=!(k=
 const fmt=t=>`${t/60|0}:${String(t%60|0).padStart(2,'0')}`;
 const lockSvg='<svg viewBox="0 0 24 24" width="20" height="20"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.500"/></svg>';
 function menu(){G.mode='menu';build(sel);reset();show('menu');$('say').classList.remove('on');const l=LEVELS[sel],b=rec[sel];
- $('ln').textContent=l.name;$('hl').textContent=l.life;$('li').textContent=`${l.prov} สูง ${l.alt.toLocaleString('en')} ม.`;$('lb').textContent=b?`สถิติ ${fmt(b.t)} นาที`:'ยังไม่เคยถึงยอด';
+ $('ln').textContent=l.name;$('hl').textContent=l.life;$('li').textContent=l.at+(l.alt?` สูง ${l.alt.toLocaleString('en')} ม.`:'')+(l.gk==='est'?'':` ${l.gk==='max'?'ชันสุด':'ชัน'} ${Math.round(l.grade)}%`);$('lb').textContent=b?`สถิติ ${fmt(b.t)}`:'ยังไม่ผ่าน';
  $('lv').innerHTML=LEVELS.map((l,i)=>i>open?`<button disabled aria-label="ด่าน ${i+1} ${l.name} ยังล็อกอยู่">${lockSvg}</button>`:`<button aria-pressed="${i===sel}" data-i="${i}" id="lv${i}" aria-label="ด่าน ${i+1} ${l.name} ${rec[i]?.s||0} ดาว">${i+1}<small>${[0,1,2].map(k=>`<i class="${k<(rec[i]?.s||0)?'on':''}">★</i>`).join('')}</small></button>`).join('')}
 function start(){audio();store.set('sel',sel);if(LEVELS[sel]!==lv)build(sel);reset();G.mode='play';shot=null;show('hud');snapCam=true;say('เอ้า ฮึบ!')}
 $('lv').onclick=e=>{const b=e.target.closest('button');if(b){sel=+b.dataset.i;menu();$('lv'+sel).focus({preventScroll:true})}};
@@ -245,11 +255,11 @@ function finish(mode,r,label){G.mode=mode;G.hold=false;G.winT=0;result={name:lv.
 function win(){G.s=lv.L+5;G.x=0;G.v=0;$('say').classList.remove('on');sfx.win();
  const n=G.got.length,stars=1+(n===5)+(G.time<=lv.par),b=rec[sel],best=!b||G.time<b.t,all=sel===LAST;
  rec[sel]={t:best?G.time:b.t,s:Math.max(stars,b?.s||0)};store.set('rec',rec);if(!all&&open<=sel){open=sel+1;store.set('open',open)}
- finish('win',{win:true,stars,head:all?'พิชิตอินทนนท์ ยอดสูงสุดในไทย!':`ถึงยอด${lv.name}แล้ว!`,
+ finish('win',{win:true,stars,head:all?'พิชิตอินทนนท์ ยอดสูงสุดในไทย!':`ถึง${lv.peak}แล้ว!`,
   sub:n<5?`ส้มตำยังขาดเครื่องอีก ${5-n} อย่าง`:G.time>lv.par?`อยากได้ดาวเวลา ต้องไม่เกิน ${fmt(lv.par)} นาที`:best&&b?'สถิติใหม่ของคุณ':'เข็นเก่งจนครกยังงง',stat:['ครกหลุดมือ',G.falls+' ครั้ง']},
-  all?'กลับไปเลือกดอย':`ดอยต่อไป ${LEVELS[sel+1].name}`)}
+  all?'กลับไปเลือกด่าน':`ด่านต่อไป ${LEVELS[sel+1].name}`)}
 function lose(){const left=Math.max(1,Math.ceil(lv.L-G.top)),far=lv.L-left;
- finish('lose',{win:false,stars:0,head:left<=40?'อีกนิดเดียวแท้ ๆ':pick(['ครกหนีกลับบ้านแล้ว','ครกไม่รอใคร','เข็นครกขึ้นภูเขา มันยากอย่างนี้นี่เอง']),sub:`อีก ${left} เมตรจะถึงยอด${lv.name}`,stat:['ไปได้ไกล',far+' ม.']},'เข็นใหม่')}
+ finish('lose',{win:false,stars:0,head:left<=40?'อีกนิดเดียวแท้ ๆ':pick(['ครกหนีกลับบ้านแล้ว','ครกไม่รอใคร','เข็นครกขึ้นภูเขา มันยากอย่างนี้นี่เอง']),sub:`อีก ${left} เมตรจะถึง${lv.peak}`,stat:['ไปได้ไกล',far+' ม.']},'เข็นใหม่')}
 
 /* ---------- หน้าแชร์: วาดรูป 1080x1350 ในเครื่องผู้เล่น ไม่ส่งข้อมูลไปไหน ---------- */
 const URL_='https://games.pskpro.com/khen-khrok/', PW=1080, PH=1350, SH=900;
