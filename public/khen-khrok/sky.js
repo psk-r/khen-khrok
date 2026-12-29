@@ -63,13 +63,13 @@ window.KrokSky = (() => {
   let year = null;
   const RAIN = [0, 0, .5, 1.5, 4];
   function past(txt, k, ms) {
-    const L = txt.split('\n'), row = L.find(l => l.startsWith(k + ' '))?.slice(k.length + 1), t0 = Date.parse(L[0] + 'T00:00:00+07:00');
+    const L = txt.split('\n'), get = k => L.find(l => l.startsWith(k + ' '))?.slice(k.length + 1), row = get(k), deg = get('T' + k), t0 = Date.parse(L[0] + 'T00:00:00+07:00');
     if (!row || !(t0 > 0)) return null;
     return Array.from({ length: 48 }, (_, i) => {
       const t = Math.floor(ms / HOUR) * HOUR + i * HOUR, d = new Date(t + TZ), Y = new Date(t0 + TZ).getUTCFullYear();
       const at = y => Date.UTC(y, d.getUTCMonth(), d.getUTCMonth() === 1 ? Math.min(28, d.getUTCDate()) : d.getUTCDate(), d.getUTCHours()) - TZ;
-      const s = at(Y) >= t0 ? at(Y) : at(Y + 1), n = row.charCodeAt((s - t0) / HOUR) - 65, q = n % 5;
-      return { t, cloud: Math.floor(n / 5) / 3, fog: q === 1 ? .4 : 0, rain: RAIN[q], thunder: false, y: new Date(s + TZ).getUTCFullYear() + 543 };
+      const s = at(Y) >= t0 ? at(Y) : at(Y + 1), j = (s - t0) / HOUR, n = row.charCodeAt(j) - 65, q = n % 5;
+      return { t, cloud: Math.floor(n / 5) / 3, fog: q === 1 ? .4 : 0, rain: RAIN[q], temp: deg ? deg.charCodeAt(j) - 75 : undefined, thunder: false, y: new Date(s + TZ).getUTCFullYear() + 543 };
     });
   }
   async function history(k, ms) {
