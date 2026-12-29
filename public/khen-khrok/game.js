@@ -348,7 +348,7 @@ const up=e=>{if(e.pointerId===pid){pid=null;G.hold=false}};for(const t of['point
 $('c').addEventListener('contextmenu',e=>e.preventDefault());
 // กันมือถือซูมหน้าเว็บตอนรัวนิ้ว iOS ไม่สนใจ user-scalable=no จึงต้องหยุดที่ event ทั้งฉากและปุ่มลอย
 // ถ้าซูมค้างมาแล้ว คลาส zoomed เปิดให้ถ่างสองนิ้วซูมออกได้
-{const vv=window.visualViewport,zoomed=()=>(vv?.scale||1)>1.01,noZoom=e=>{if(e.cancelable&&!(zoomed()&&(e.touches?.length>1||e.type.startsWith('gesture'))))e.preventDefault()};
+{const vv=window.visualViewport,zoomed=()=>(vv?.scale||1)>1.01,noZoom=e=>{if(e.cancelable&&!(zoomed()&&!['touchend','dblclick'].includes(e.type)))e.preventDefault()};
  for(const id of['c','push','steer'])for(const t of['touchstart','touchmove','touchend'])$(id).addEventListener(t,noZoom,{passive:false});
  for(const t of['gesturestart','gesturechange','dblclick'])document.addEventListener(t,noZoom,{passive:false});
  document.addEventListener('touchmove',e=>{if(e.touches.length>1)noZoom(e)},{passive:false}); // บีบสองนิ้วบนหน้าเมนูและหน้าพัก
