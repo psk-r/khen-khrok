@@ -28,8 +28,18 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </head>
 <body>
 <canvas id="c" aria-label="ฉากเกมเข็นครกขึ้นภูเขา"></canvas>
+<div id="fx" aria-hidden="true"></div>
 
 <style>
+#fx{position:fixed;inset:0;overflow:hidden;pointer-events:none}#fx>*{position:absolute;inset:0;touch-action:auto}
+.fx-heat{background:radial-gradient(circle at 72% 8%,#fff4c4e6,#ffc45c1a 48%,#ffc45c00 60%),radial-gradient(ellipse at 50% 50%,#ff781400 58%,#ff781452)}
+.fx-dark{background:radial-gradient(ellipse at 50% 50%,#19222c00 52%,#19222c80)}
+.fx-damp{background:radial-gradient(ellipse at 50% 55%,#e1e8e800 50%,#e1e8e87a)}
+.fx-damp::before,.fx-damp::after{content:"";position:absolute;left:-60%;width:130%;height:26%;top:34%;background:radial-gradient(closest-side,#e4eaea73,#e4eaea00);animation:mist 17s linear infinite}
+.fx-damp::after{top:52%;height:20%;animation-duration:26s;animation-delay:-11s}
+@keyframes mist{from{transform:translateX(-45%)}to{transform:translateX(125%)}}
+.fx-ice{background:radial-gradient(ellipse at 50% 50%,#d6eaff00 52%,#d6eaff8c)}
+.fx-ice canvas{position:absolute;inset:auto;width:min(34vw,170px);height:auto;aspect-ratio:1;opacity:.75}.fx-ice .c0{left:0;top:0}.fx-ice .c1{right:0;top:0;transform:scaleX(-1)}.fx-ice .c2{left:0;bottom:0;transform:scaleY(-1)}.fx-ice .c3{right:0;bottom:0;transform:scale(-1)}
 #hud{position:fixed;inset:0;pointer-events:none;padding:calc(var(--t) + 12px) 14px calc(var(--b) + 18px);display:flex;flex-direction:column;justify-content:space-between;align-items:center}
 #top{width:100%;max-width:560px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px}
 #map{background:var(--paper);border-radius:14px;height:64px;padding:6px 10px;display:block;width:100%}
@@ -153,6 +163,7 @@ dt{font-size:14px}dd{margin:0;font-size:25px;font-weight:600;line-height:1.2;fon
 <script src="costume.js"></script>
 <script src="who.js"></script>
 <script src="mug.js"></script>
+<script src="ground.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

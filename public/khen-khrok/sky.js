@@ -105,7 +105,7 @@ window.KrokSky = (() => {
       h.forEach((a, i) => {
         const w = h.slice(i, i + 3);
         if (w.length < 3 || w[2].t - a.t !== 2 * HOUR || a.t < Math.max(rise - HOUR / 2, ms - HOUR / 2) || a.t + 3 * HOUR > set - HOUR) return;
-        const cost = w.reduce((s, x) => { const hr = new Date(x.t + TZ).getUTCHours(); return s + (x.thunder ? 20 : 0) + Math.min(x.rain, 5) * 4 + x.fog * 2 + x.cloud * .5 + (hr >= 11 && hr < 15 ? 1.2 : 0); }, 0);
+        const cost = w.reduce((s, x) => { const hr = new Date(x.t + TZ).getUTCHours(); return s + (x.thunder ? 20 : 0) + Math.min(x.rain, 5) * 4 + x.fog * 2 + x.cloud * .5 + (hr >= 11 && hr < 15 ? 1.2 : 0) + (i && h[i - 1].rain >= .6 && x === a ? 1.5 : 0) + (x.temp >= 30 && x.cloud < .6 ? 1.5 : x.temp < 5 ? 1.5 : 0); }, 0);
         if (!top || cost < top.cost - .01) top = { cost, from: a.t, w };
       });
       if (top) break; // วันนี้ยังมีช่วงกลางวันเหลือ ไม่ต้องดูพรุ่งนี้
@@ -114,7 +114,7 @@ window.KrokSky = (() => {
     const rain = top.w.some(x => x.rain >= .2), thunder = top.w.some(x => x.thunder), fog = Math.max(...top.w.map(x => x.fog)), cloud = top.w.reduce((s, x) => s + x.cloud, 0) / 3;
     return {
       bad: rain || thunder, day: midnight(top.from) === midnight(ms) ? 'วันนี้' : 'พรุ่งนี้', span: `${clock(top.from)}–${clock(top.from + 3 * HOUR)}`,
-      why: thunder ? 'แต่ยังมีฟ้าคะนอง' : rain ? 'แต่ยังมีฝน' : fog >= .25 ? 'ไม่มีฝน มีหมอกบ้าง' : cloud < .4 ? 'ฟ้าเปิด ไม่มีฝน' : 'ไม่มีฝน',
+      why: thunder ? 'แต่ยังมีฟ้าคะนอง' : rain ? 'แต่ยังมีฝน' : fog >= .25 ? 'ไม่มีฝน มีหมอกบ้าง' : top.w.some(x => x.temp >= 30 && x.cloud < .6) ? 'ไม่มีฝน แต่แดดร้อน' : cloud < .4 ? 'ฟ้าเปิด ไม่มีฝน' : 'ไม่มีฝน',
     };
   }
   const moonWord = m => m.lit > .97 ? 'จันทร์เต็มดวง' : m.lit < .03 ? 'คืนเดือนมืด' : `จันทร์${m.waxing ? 'ข้างขึ้น' : 'ข้างแรม'} ${Math.round(m.lit * 100)}%`;
