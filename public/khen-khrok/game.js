@@ -350,6 +350,12 @@ addEventListener('keydown',e=>{if(!$('share').hidden){if(e.key==='Escape')closeS
 addEventListener('keyup',e=>{keys[e.code]=0;if(['Space','ArrowUp','KeyW'].includes(e.code))G.hold=false});
 addEventListener('blur',()=>{letGo();for(const k in keys)keys[k]=0});
 
+// กันหน้าเว็บซูม: iPhone ไม่สนใจ user-scalable=no และถ้าซูมค้างจากหน้าเลือกด่าน ในเกมจะบีบกลับไม่ได้
+{const no=e=>e.cancelable&&e.preventDefault(),o={passive:false};for(const t of['gesturestart','gesturechange'])document.addEventListener(t,no,o);
+ document.addEventListener('touchmove',e=>{if(e.touches.length>1)no(e)},o);
+ for(const i of['c','push','steer'])$(i).addEventListener('touchstart',no,o); // กดค้างหรือรัวนิ้วไม่ให้ขึ้นแว่นขยาย
+ let t0=0;document.addEventListener('touchend',e=>{if(e.timeStamp-t0<350&&!e.target.closest?.('button'))no(e);t0=e.timeStamp},o)}
+
 // ตกหลุม: ครกสะดุด เสียจังหวะกับแรงนิดหน่อย ไม่เสียครก น้ำขังลึกกว่า
 function pitFall(o){const wet=wetNow()>=0;G.v*=wet?.15:.3;if(!G.tired)G.pow-=G.turbo>0?0:wet?11:8;G.dip=1;GD.spat(4);G.shake=calm?0:.22;tone(85,0,.2,.4,'sine',40);say(pick(LINE.pit),1.1);if(wet)splash(P(o.s,o.x,.2),18,'#b98f73',1.5,1.5);else for(let i=0;i<5;i++)smoke(P(o.s,o.x+(Math.random()-.5),.2),V((Math.random()-.5)*2,.8,.4),'#dfa47c',.4,.8,1)}
 function hurt(kb,cost){G.v=-kb;G.pow-=G.turbo>0?0:cost;G.shake=calm?0:.45;sfx.hit();say(pick(LINE.hit),1.1);if(wetNow()>=0)splash(P(G.s+1,G.x,.4),16,'#cfe2ee',1.5,1.3);else puff(P(G.s+1,G.x,.6),9,'#ffe2b8')}
