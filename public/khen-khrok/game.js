@@ -346,6 +346,13 @@ $('c').addEventListener('pointerdown',e=>{if(G.mode!=='play'||pad&&e.pointerType
 $('c').addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;G.tx=clamp(G.tx+(e.clientX-px)/Math.min(innerWidth,560)*9,-2.8,2.8);px=e.clientX});
 const up=e=>{if(e.pointerId===pid){pid=null;G.hold=false}};for(const t of['pointerup','pointercancel','lostpointercapture'])$('c').addEventListener(t,up);
 $('c').addEventListener('contextmenu',e=>e.preventDefault());
+// กันมือถือซูมหน้าเว็บตอนรัวนิ้ว iOS ไม่สนใจ user-scalable=no จึงต้องหยุดที่ event ทั้งฉากและปุ่มลอย
+// ถ้าซูมค้างมาแล้ว คลาส zoomed เปิดให้ถ่างสองนิ้วซูมออกได้
+{const vv=window.visualViewport,zoomed=()=>(vv?.scale||1)>1.01,noZoom=e=>{if(e.cancelable&&!(zoomed()&&(e.touches?.length>1||e.type.startsWith('gesture'))))e.preventDefault()};
+ for(const id of['c','push','steer'])for(const t of['touchstart','touchmove','touchend'])$(id).addEventListener(t,noZoom,{passive:false});
+ for(const t of['gesturestart','gesturechange','dblclick'])document.addEventListener(t,noZoom,{passive:false});
+ let last=0;document.addEventListener('touchend',e=>{const q=e.timeStamp-last<350;last=e.timeStamp;if(q&&!e.target.closest('button,a,img'))noZoom(e)},{passive:false});
+ vv?.addEventListener('resize',()=>document.documentElement.classList.toggle('zoomed',zoomed()))}
 addEventListener('keydown',e=>{if(!$('share').hidden){if(e.key==='Escape')closeShare();return}if(e.key==='Escape'||e.key==='p')return G.mode==='pause'?$('resume').click():pause();if(G.mode!=='play'||e.repeat)return;keys[e.code]=1;if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();audio();press();G.hold=true}});
 addEventListener('keyup',e=>{keys[e.code]=0;if(['Space','ArrowUp','KeyW'].includes(e.code))G.hold=false});
 addEventListener('blur',()=>{letGo();for(const k in keys)keys[k]=0});
