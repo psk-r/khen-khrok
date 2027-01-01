@@ -12,20 +12,22 @@
   <div id="top"><button id="bview">กล้อง</button><button id="bsound">ปิดเสียง</button><button id="bpause">พัก</button></div>
 </div>
 <div id="fps" hidden></div><div id="big" role="status"></div><div id="tip" role="status"></div>
-<div id="pad" hidden><div id="steer"><i></i></div><div id="feet"><div id="lever"><button id="up">เกียร์ขึ้น</button><button id="down">เกียร์ลง</button><button id="clutch">คลัตช์ N</button></div><button id="hand">เบรกหลัง</button><button id="brake">เบรก</button><button id="gas">เร่ง</button></div></div>
+<div id="pad" hidden><div id="steer"><i></i></div><div id="feet"><div id="lever"><button id="up">เกียร์ขึ้น</button><button id="down">เกียร์ลง</button><button id="clutch">คลัตช์ N</button><button id="knob">คันเกียร์</button></div><button id="hand">เบรกหลัง</button><button id="brake">เบรก</button><button id="gas">เร่ง</button></div></div>
 <main id="menu">
   <h1>ซิ่งขึ้นดอย</h1><p id="sub">ทดลองขับดอยสุเทพ</p>
   <div id="load"><i></i><span>กำลังสร้างดอย</span></div>
   <form id="set" hidden>
     <section id="wx" aria-label="พยากรณ์อากาศ"></section>
     <fieldset id="part"><legend>ช่วงถนน</legend></fieldset>
-    <fieldset id="mods"><legend>แต่งรถเห็บหมา</legend></fieldset>
+    <fieldset id="cars"><legend>รถ</legend></fieldset>
+    <p id="temp" hidden>คันนี้ยังใช้ตัวถังเห็บหมาไปก่อน เครื่อง เกียร์ และน้ำหนักเป็นของรุ่นจริงแล้ว</p>
+    <fieldset id="mods"><legend>แต่งรถ</legend></fieldset>
     <fieldset id="gearbox"><legend>เกียร์</legend></fieldset>
     <fieldset id="paint"><legend>สี</legend></fieldset>
     <fieldset id="sky"><legend>เวลาและอากาศ</legend></fieldset>
     <p id="hint">ลากที่รถเพื่อหมุนดูรอบคัน</p>
     <button id="go" type="submit">ออกตัว</button>
-    <p id="keys">ลูกศรขับ, A เกียร์ขึ้น, Z เกียร์ลง (1 ลงเป็น N), N ค้างไว้ เหยียบคลัตช์, Shift เบรกหลัง, C เปลี่ยนกล้อง, R เริ่มใหม่, Esc พัก</p>
+    <p id="keys">ลูกศรขับ, <span id="gkeys"></span>, N ค้างไว้ เหยียบคลัตช์, Shift เบรกหลัง, C เปลี่ยนกล้อง, R เริ่มใหม่, Esc พัก</p>
   </form>
   <details><summary>ที่มาข้อมูลและโมเดล</summary><p>ตัวถังรถดัดแปลงจาก “Volkswagen Polo sedan” โดย poormancantaffordto3dmodels บน <a href="https://sketchfab.com/3d-models/004bef020bb34445b2b31e97552cd421">Sketchfab</a> สัญญาอนุญาต <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ถนนและอาคาร © ผู้ร่วมสร้าง OpenStreetMap และ Overture Maps Foundation ความสูง Copernicus DEM GLO-30 © DLR/Airbus จัดทำโดย ESA ภาพดาวเทียม Copernicus Sentinel-2 เสียงเครื่องเป็นเสียงสังเคราะห์ จูนจากการวัดความถี่เสียงจริงของเครื่อง 4 สูบ รวมถึง “4A-GE Engine Starting and Loop” โดย qopsinonstudios บน <a href="https://freesound.org/people/qopsinonstudios/sounds/509628/">Freesound</a> (CC BY 4.0) ฝุ่น PM2.5 จาก <a href="https://open-meteo.com/">Open-Meteo</a> (แบบจำลอง CAMS) อากาศจาก MET Norway และสถิติย้อนหลัง</p></details>
 </main>
