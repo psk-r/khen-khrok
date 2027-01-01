@@ -1,7 +1,7 @@
 /* รถเห็บหมา: ซีดานเล็ก ตัวถังจาก car/hepma.bin (ที่มาและสัญญาอนุญาตอยู่ใน car/CREDITS.txt)  ล้อ ท่อ กระจัง ปั้นด้วยโค้ด
    build({ color, low, wheel, pipe })  หัวรถหันไปทาง -z พื้นที่ y = 0 */
 window.SingSedan = async (T, dir = 'car') => {
-  const [H, B] = await Promise.all([fetch(dir + '/hepma.json').then(r => r.json()), fetch(dir + '/hepma.bin').then(r => r.arrayBuffer())]), G = {};
+  const [J, B] = await Promise.all([fetch(dir + '/hepma.json').then(r => r.json()), fetch(dir + '/hepma.bin').then(r => r.arrayBuffer())]), G = {}, H = J.parts;
   for (const h of H) { const g = new T.BufferGeometry(), q = new Int16Array(B, h.p, h.v * 3), p = new Float32Array(h.v * 3), nr = new Int8Array(B, h.n, h.v * 3), n = new Float32Array(h.v * 3);
     for (let i = 0; i < h.v * 3; i++) { const s = i % 3 === 1 ? 1 : -1; p[i] = s * q[i] / 8000; n[i] = s * nr[i] / 127; }
     g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(n, 3)); g.setIndex(new T.BufferAttribute(h.w === 2 ? new Uint16Array(B, h.f, h.i) : new Uint32Array(B, h.f, h.i), 1)); G[h.name] = g; }
@@ -31,7 +31,7 @@ window.SingSedan = async (T, dir = 'car') => {
   const M = {
     black: S('#0b0c0e', { roughness: .5 }), plastic: S('#101114', { roughness: .62 }), chrome: S('#d5d8dc', { metalness: 1, roughness: .12 }), inside: S('#15161a', { roughness: .9 }), under: S('#08090a', { roughness: 1 }),
     glass: X('#0a0e11', { roughness: .02, metalness: 0, transparent: true, opacity: .72, clearcoat: 1, clearcoatRoughness: 0 }), lens: X('#000000', { roughness: .02, transparent: true, opacity: .1, clearcoat: 1, depthWrite: false }),
-    lamp: red, smoke: S('#060708', { metalness: 0, roughness: .4 }), halo: S('#fff', { emissive: '#e6f1ff', emissiveIntensity: 2.6 }), led: S('#fff', { emissive: '#f2f7ff', emissiveIntensity: 3 }), proj: X('#8fa6bd', { metalness: .5, roughness: .03, clearcoat: 1, emissive: '#cfe2ff', emissiveIntensity: .25 }), house: S('#5b6068', { metalness: .9, roughness: .3 }), bowl: S('#eef1f4', { metalness: 1, roughness: .07 }), bulb: white, fog: S('#dde6ee', { metalness: .6, roughness: .1 }), amber: S('#ff8a1c', { roughness: .3 }),
+    lamp: red, smoke: S('#060708', { metalness: 0, roughness: .4 }), halo: S('#fff', { emissive: '#e6f1ff', emissiveIntensity: 2.6 }), led: S('#fff', { emissive: '#f2f7ff', emissiveIntensity: 3 }), proj: X('#8fa6bd', { metalness: .5, roughness: .03, clearcoat: 1, emissive: '#cfe2ff', emissiveIntensity: .25 }), house: S('#90969e', { metalness: .9, roughness: .3 }), bowl: S('#eef1f4', { metalness: 1, roughness: .07 }), bulb: white, fog: S('#dde6ee', { metalness: .6, roughness: .1 }), amber: S('#ff8a1c', { roughness: .3 }),
     rubber: S('#0e0e10', { roughness: .88 }), disc: S('#8b8f95', { metalness: 1, roughness: .32 }), cal: S('#c4121a', { roughness: .35, metalness: .2 }), steel: S('#a9afb7', { metalness: 1, roughness: .22 }), burn: S('#8f7fb8', { metalness: 1, roughness: .2 }), hole: S('#020202', { roughness: 1 })
   };
   const fix = g => { const n = g.attributes.normal; if (!g.userData.ok) { for (let i = 0; i < n.count; i++) if (!(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) > .1)) n.setXYZ(i, 0, 1, 0); g.userData.ok = 1; } return g; }; // เวกเตอร์ศูนย์ทำให้พิกเซลเสีย
@@ -60,16 +60,15 @@ window.SingSedan = async (T, dir = 'car') => {
     for (const n in G) put(b, G[n], n === 'paint' ? paint : n === 'glass' ? gl : lamps && n === 'lamp' ? redLed : lamps && n === 'house' ? M.smoke : M[n]); b.position.y = low ? -.04 : .05;
     // กระจังหน้า ช่องลมล่าง ป้ายทะเบียน
     const arc = (w, y0, y1, z, bow, m, d = .01) => { const q = new T.PlaneGeometry(w, 1, 24, 1), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / (w / 2), t = p.getY(i) + .5, e = 1 - .0 * u * u; p.setXYZ(i, p.getX(i) * (1 - (1 - t) * d), (y0 + (y1 - y0) * t) * e, z + bow * u * u); } q.rotateY(0); q.computeVertexNormals(); return put(b, q, m); };
-    g.userData.arc = arc; arc(1, .22, .46, -2.14, .14, mesh); arc(.96, .575, .668, -2.055, .13, mesh, .06); for (const [y, w, t] of [[.598, .9, .006], [.634, .91, .006]]) arc(w, y - t, y + t, -2.085, .135, M.chrome, 0); put(b, new T.PlaneGeometry(.36, .163), plate, 0, .475, -2.215).rotation.y = Math.PI; put(b, new T.PlaneGeometry(.36, .163), plate, 0, .715, 2.155);
-    { const k = put(b, G.lens, lamps ? M.smoke : M.house, 0, 0, .125); k.castShadow = false; } // พื้นหลังในโคม
+    g.userData.arc = arc; arc(1, .22, .46, -2.14, .14, mesh); arc(.77, .575, .668, -2.055, .13, mesh, .06); for (const [y, w, t] of [[.598, .75, .006], [.634, .75, .006]]) arc(w, y - t, y + t, -2.085, .135, M.chrome, 0); put(b, new T.PlaneGeometry(.36, .163), plate, 0, .475, -2.215).rotation.y = Math.PI; put(b, new T.PlaneGeometry(.36, .163), plate, 0, .715, 2.155);
     // ไฟหน้า: วางตามผิวเลนส์จริง  ดวงนอกอยู่สูง ดวงในอยู่ต่ำ  lamps = โปรเจกเตอร์ วงแหวน และแถบ LED ขอบล่าง
     for (const s of [-1, 1]) {
-      const cup = (x, y, r, kind) => { const zs = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].map(d => lensZ(x + d[0], y + d[1])).filter(v => v < 9), q = new T.Group(); q.position.set(s * x, y, Math.max(...zs) - (kind === 'turn' ? .004 : .012)); q.rotation.set(.1, -s * .2, 0, 'YXZ'); b.add(q); const L = a => lathe(a, 40).rotateY(Math.PI / 2);
+      const cup = (x, y, r, kind) => { const zs = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].map(d => lensZ(x + d[0], y + d[1])).filter(v => v < 9), q = new T.Group(); q.position.set(s * x, y, Math.max(...zs) - (kind === 'turn' ? -.012 : -.022)); q.rotation.set(.1, -s * .2, 0, 'YXZ'); b.add(q); const L = a => lathe(a, 40).rotateY(Math.PI / 2);
         if (kind === 'turn') { put(q, L([[r, 0], [r * .8, -r * .4], [.004, -r * .7]]), lamps ? M.bowl : M.amber); return; }
         put(q, L([[r * 1.1, .002], [r * 1.06, .008], [r, .004], [r * .86, -r * .35], [r * .55, -r * .7], [.006, -r * .85]]), M.bowl);
         if (lamps) { put(q, new T.TorusGeometry(r * 1.02, r * .1, 10, 48), M.halo, 0, 0, .006); put(q, new T.SphereGeometry(r * .58, 28, 18), M.proj, 0, 0, -r * .2); put(q, new T.TorusGeometry(r * .62, r * .05, 8, 40), M.chrome, 0, 0, r * -.05); } else { put(q, new T.SphereGeometry(r * .27, 20, 14), M.bulb, 0, 0, r * .42); put(q, new T.TorusGeometry(r * 1.08, .0035, 8, 40), M.chrome); } };
-      cup(.605, .668, .054, 'hi'); cup(.5, .612, .046, 'lo'); cup(.71, .668, .03, 'turn');
-      if (lamps) for (let k = 0; k < 9; k++) { const x = .45 + k * .034; let y = .47; while (lensZ(x, y) > 9 && y < .75) y += .004; y += .016; const z = lensZ(x, y); if (z < 9) { const o = put(b, new T.BoxGeometry(.022, .012, .008), M.led, s * x, y, z + .012); o.rotation.y = -s * .5; } }
+      cup(J.cup.hi[0], J.cup.hi[1], .07, 'hi'); cup(J.cup.lo[0], J.cup.lo[1], .064, 'lo'); cup(J.cup.turn[0], J.cup.turn[1], .034, 'turn');
+      if (lamps) for (const [x, y] of J.led) { const z = lensZ(x, y); if (z < 9) { const o = put(b, new T.BoxGeometry(.024, .014, .008), M.led, s * x, y, z + .012); o.rotation.y = -s * .6; } }
     }
     { const h = new T.CylinderGeometry(.052, .052, .014, 6).rotateX(Math.PI / 2); put(b, h, M.chrome, 0, .655, -2.16); const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#0c0d10'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#e8ebef'; x.font = '600 62px Mitr'; x.textAlign = 'center'; x.fillText('หม', 64, 84); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; put(b, new T.CircleGeometry(.043, 6, Math.PI / 2).rotateY(Math.PI), S('#fff', { map: t, roughness: .3 }), 0, .655, -2.1685); } // ตราอู่ของเราเอง
     // ล้อ
