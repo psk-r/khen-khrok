@@ -1,0 +1,5 @@
+hepma.bin
+ดัดแปลงจากโมเดล "Volkswagen Polo sedan" โดย poormancantaffordto3dmodels (Sketchfab) สัญญาอนุญาต CC BY 4.0
+https://sketchfab.com/3d-models/004bef020bb34445b2b31e97552cd421
+https://creativecommons.org/licenses/by/4.0/
+สิ่งที่แก้: ลบตราและชื่อรุ่น ดัดทรงหน้า ไฟ หลังคา และท้าย ลดจำนวนสามเหลี่ยมภายใน ทำวัสดุใหม่ ใส่ล้อ ท่อ กระจัง และป้ายใหม่
