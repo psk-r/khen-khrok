@@ -13,6 +13,8 @@
     const mist = fog > .02 ? 3.912e6 / (1000 * .11 ** fog) * sm(.02, .25, fog) : 0, rain = x.rain > 0 ? 250 * x.rain ** .63 : 0;
     return { ...a, wind, dir: x.dir ?? 0, pm, fog, haze: clamp(dust / 1200, 0, 1), vis: 3.912e6 / (10 + dust + mist + rain) }; // ระยะมองเห็น (ม.) = 3.912 / สัมประสิทธิ์บังแสง
   }
+  // หมอกบางช่วงเช้ามืดที่เติมเพื่อบรรยากาศ ไม่ใช่พยากรณ์: เริ่มหลังตี 3 เต็มที่ 04:30-07:00 หมด 08:30  ฝนตกหรือลมเกิน 4 ม./วินาที ไม่เติม
+  const dawn = (ms, x) => { const h = (ms / HOUR + 7) % 24; return x.rain >= .2 ? 0 : .45 * sm(3, 4.5, h) * (1 - sm(7, 8.5, h)) * clamp((4 - (x.wind ?? 1)) / 3, 0, 1); };
   // เกณฑ์สีของไทย พ.ศ. 2566 (เกณฑ์จริงใช้ค่าเฉลี่ย 24 ชม. ที่นี่เทียบจากค่ารายชั่วโมง)
   const LEVEL = [[15, 'ดีมาก', '#5cc8f2'], [25, 'ดี', '#7ed957'], [37.5, 'ปานกลาง', '#ffd93b'], [75, 'เริ่มมีผลต่อสุขภาพ', '#ff9f38'], [1e9, 'มีผลต่อสุขภาพ', '#ff6a5c']], level = pm => LEVEL.find(l => pm <= l[0]);
   const DIR = ['เหนือ', 'ตะวันออกเฉียงเหนือ', 'ตะวันออก', 'ตะวันออกเฉียงใต้', 'ใต้', 'ตะวันตกเฉียงใต้', 'ตะวันตก', 'ตะวันตกเฉียงเหนือ'], from = d => DIR[Math.round(d / 45) % 8];
@@ -33,5 +35,5 @@
     if (!h || wy || !pm) { const q = await (year ??= fetch('air-year.txt').then(r => { if (!r.ok) throw r.status; return r.text(); })).then(t => past(t, k, Date.now())).catch(() => { year = null; return null; });
       if (q && wy) h = h.map(x => { const o = hour(q, x.t); return o ? { ...x, rh: o.rh, wind: o.wind, dir: o.dir, el: o.el, dew: x.temp == null ? undefined : dewOf(x.temp, o.rh) } : x; }); if (q && !pm) { pm = { t0: q[0].t, v: q.map(x => x.pm) }; py = q[0].y; } }
     return keep = { at: Date.now(), ok: !!h && !wy && !py && !!pm, h, pm, wy, py }; }
-  root.SingAir = { at, look, level, from, far, hour, dust, load, past, dewOf, parsePm, URL_PM };
+  root.SingAir = { at, look, dawn, level, from, far, hour, dust, load, past, dewOf, parsePm, URL_PM };
 })(typeof window === 'undefined' ? globalThis : window);
