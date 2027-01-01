@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><title>ซิ่งขึ้นดอย ทดลองขับ</title>
+<meta name="claude:search" content="เกมแข่งรถ 3D ขึ้นดอยสุเทพ ช่วงทดลองขับ 1.5 กม. แรกตามแนวถนนจริง เลือกของแต่งรถ เวลา และอากาศ แล้วขับจับเวลา มีตัววัดเฟรม ฉากกลางคืนถนนเปียกแบบเกมแข่งรถยุค 2000">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="../khen-khrok/fonts/face.css"><link rel="stylesheet" href="drive.css"></head><body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div id="clock"><b id="time">0:00.0</b><span id="left"></span></div>
+  <svg id="map" viewBox="-8 -8 166 166" aria-hidden="true"><path id="m0"/><path id="m1"/><circle id="me" r="5"/></svg>
+  <svg id="dial" viewBox="-110 -110 220 220" aria-hidden="true"><circle r="104"/><g id="ticks"></g><path id="arc"/><path id="needle" d="M-12 0L78 0"/><circle id="hub" r="8"/><text id="kmh" y="62">0</text><text id="unit" y="80">กม./ชม.</text><text id="gear" x="0" y="-26">1</text></svg>
+  <div id="top"><button id="bview">กล้อง</button><button id="bsound">ปิดเสียง</button><button id="bpause">พัก</button></div>
+</div>
+<div id="fps" hidden></div><div id="big" role="status"></div>
+<div id="pad" hidden><div id="steer"><i></i></div><div id="feet"><button id="hand">เบรกมือ</button><button id="brake">เบรก</button><button id="gas">เร่ง</button></div></div>
+<main id="menu">
+  <h1>ซิ่งขึ้นดอย</h1><p id="sub">ทดลองขับดอยสุเทพ 1.5 กม. แรก จากอนุสาวรีย์ครูบาศรีวิชัย ไต่ขึ้น <span id="climb">86</span> ม.</p>
+  <div id="load"><i></i><span>กำลังสร้างดอย</span></div>
+  <form id="set" hidden>
+    <fieldset id="mods"><legend>แต่งรถเห็บหมา</legend></fieldset>
+    <fieldset id="paint"><legend>สี</legend></fieldset>
+    <fieldset id="sky"><legend>เวลาและอากาศ</legend></fieldset>
+    <p id="wx"></p>
+    <button id="go" type="submit">ออกตัว</button>
+    <p id="keys">ลูกศรหรือ WASD ขับ, เว้นวรรค เบรกมือ, C เปลี่ยนกล้อง, R เริ่มใหม่, Esc พัก</p>
+  </form>
+  <details><summary>ที่มาข้อมูลและโมเดล</summary><p>ตัวถังรถดัดแปลงจาก “Volkswagen Polo sedan” โดย poormancantaffordto3dmodels บน <a href="https://sketchfab.com/3d-models/004bef020bb34445b2b31e97552cd421">Sketchfab</a> สัญญาอนุญาต <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ถนนและอาคาร © ผู้ร่วมสร้าง OpenStreetMap และ Overture Maps Foundation ความสูง Copernicus DEM GLO-30 © DLR/Airbus จัดทำโดย ESA ภาพดาวเทียม Copernicus Sentinel-2 อากาศจาก MET Norway และสถิติย้อนหลัง</p></details>
+</main>
+<section id="end" hidden><h2 id="et"></h2><p id="eb"></p><dl id="er"></dl><div><button id="again">ขับอีกรอบ</button><button id="back">กลับไปแต่งรถ</button><button id="copy">คัดลอกผล</button></div></section>
+<script src="../khen-khrok/three.min.js"></script><script src="../khen-khrok/sky.js"></script>
+<script src="sedan.js"></script><script src="post.js"></script><script src="world.js"></script><script src="ride.js"></script><script src="sound.js"></script><script src="live.js"></script><script src="drive.js"></script>
+</body></html>

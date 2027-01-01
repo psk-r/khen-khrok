@@ -1,7 +1,8 @@
 /* โลกของด่าน: ภูมิประเทศ ถนน ต้นไม้ อาคาร ฟ้า จากข้อมูลจริง
    แกน x = ตะวันออก, z = ใต้, y = เมตรเหนือระดับน้ำทะเล  ข้อมูลสร้างจาก tools/sing-road/
    dem.bin ความสูง Copernicus GLO-30, sat.jpg ภาพ Sentinel-2, map.json แนวถนน/อาคารจาก OpenStreetMap ผ่าน Overture */
-window.SingWorld = async (T, R, dir, { hdr = false } = {}) => { // hdr = วาดลง render target ก่อน แล้วค่อยแปลงสีทีหลัง
+window.SingWorld = async (T, R, dir, { hdr = false, upto = 0 } = {}) => { // upto = สร้างถนนถึงจุดนี้พอ (ช่วงทดลองขับ)
+  // hdr = วาดลง render target ก่อน แล้วค่อยแปลงสีทีหลัง
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, sm = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
   const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const img = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
@@ -9,7 +10,7 @@ window.SingWorld = async (T, R, dir, { hdr = false } = {}) => { // hdr = วา�
   const dem = new Uint16Array(demB), { nx, ny, cell, x0, z0, road, step } = map, WX = (nx - 1) * cell, WZ = (ny - 1) * cell;
   // r159 ใส่หมอกหลังแปลงสี ทำให้สีหมอกเพี้ยนจากขอบฟ้า ย้ายมาก่อน และแปลงสีหมอกจาก sRGB กลับเป็น linear
   if (T.ShaderChunk.fog_fragment) { T.ShaderChunk.opaque_fragment += '\n' + T.ShaderChunk.fog_fragment.replace('fogColor', hdr ? 'fogColor' : 'pow(fogColor, vec3(2.2))'); T.ShaderChunk.fog_fragment = ''; }
-  const scene = new T.Scene(), HALF = 4.6, V = (x, y, z) => new T.Vector3(x, y, z);
+  const END = upto || map.road.length - 1, scene = new T.Scene(), HALF = 4.6, V = (x, y, z) => new T.Vector3(x, y, z);
   const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
   const tex = (c, o = {}) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return Object.assign(t, o); };
 
@@ -58,7 +59,7 @@ window.SingWorld = async (T, R, dir, { hdr = false } = {}) => { // hdr = วา�
     for (let j = 0; j < nZ - 1; j++) for (let i = 0; i < nX - 1; i++) { const a = j * nX + i; ix.set([a, a + nX, a + 1, a + 1, a + nX, a + nX + 1], k); k += 6; }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setIndex(new T.BufferAttribute(ix, 1)); g.computeVertexNormals(); return g;
   }
-  const far = new T.Mesh(grid(x0, z0, nx, ny, cell, (x, z, i, j) => [D(i, j), 0, 0]), farM); scene.add(far);
+  const FS = upto ? 2 : 1, far = new T.Mesh(grid(x0, z0, Math.ceil(nx / FS), Math.ceil(ny / FS), cell * FS, (x, z, i, j) => [D(i * FS, j * FS) - (upto ? 3 : 0), 0, 0]), farM); if (upto) far.layers.set(1); scene.add(far);
   const plain = new T.Mesh(new T.RingGeometry(3000, 60000, 64, 1).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: '#4c5a3c', roughness: 1 })); plain.position.set(x0 + WX / 2, 285, z0 + WZ / 2); scene.add(plain);
 
   /* ---------- ถนน: ลาดยาง เส้นขอบขาว เส้นทึบเหลืองคู่ ---------- */
@@ -74,7 +75,7 @@ window.SingWorld = async (T, R, dir, { hdr = false } = {}) => { // hdr = วา�
   const roadM = new T.MeshStandardMaterial({ map: tex(roadC), roughness: .88, bumpMap: noiseT, bumpScale: .6 });
   const concrete = new T.MeshStandardMaterial({ color: '#8f8b82', roughness: .95, map: tex(noise) }), steel = new T.MeshStandardMaterial({ color: '#aeb4b8', metalness: .55, roughness: .45, side: T.DoubleSide });
   concrete.color.multiplyScalar(2.7);
-  function strip(prof, mat, ok = () => 1, a = 0, b = N - 1, sub = 4) { // prof: [[ระยะจากกลางถนน (+ขวา), สูงจากผิวถนน, u]...]
+  function strip(prof, mat, ok = () => 1, a = 0, b = END, sub = 4) { // prof: [[ระยะจากกลางถนน (+ขวา), สูงจากผิวถนน, u]...]
     const pos = [], uv = [], ix = [], n = prof.length; let base = -1;
     for (let k = a * sub; k <= b * sub; k++) { const s = k / sub; if (!ok(s)) { base = -1; continue; } const q = at(s), c = pos.length / 3; for (const [o, y, u] of prof) { pos.push(q.p.x + q.r.x * o, q.p.y + y, q.p.z + q.r.z * o); uv.push(u, s * step / 24); } if (base >= 0) for (let i = 0; i < n - 1; i++) ix.push(base + i, base + i + 1, c + i, base + i + 1, c + i + 1, c + i); base = c; }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(new T.BufferAttribute(new Uint32Array(ix), 1)); g.computeVertexNormals(); const m = new T.Mesh(g, mat); m.receiveShadow = true; scene.add(m); return m;
@@ -88,13 +89,13 @@ window.SingWorld = async (T, R, dir, { hdr = false } = {}) => { // hdr = วา�
     const cliff = s => s > 12 && s < N - 12 && drop[k][Math.round(s)] > 2.6, e = HALF + .75, pr = [[e, .42], [e - .05, .5], [e + .03, .58], [e - .05, .66], [e, .74]].map(([a, y]) => [a * sd, y, 0]);
     strip(pr, steel, cliff).castShadow = true; strip([[HALF, -.005, 0], [HALF + 1.5, -.1, .2], [HALF + 2.3, -.5, .3]].map(([a, y, u]) => [a * sd, y, u]).sort((a, b) => a[0] - b[0]), new T.MeshStandardMaterial({ color: '#7b6a55', roughness: 1, map: tex(noise) }), cliff);
     strip([[HALF, 0, 0], [HALF + .5, -.02, .05], [HALF + .75, -.35, .08], [HALF + 1.15, -.35, .12], [HALF + 1.4, .06, .15], [HALF + 1.6, .05, .18], [HALF + 1.7, -.4, .2]].map(([a, y, u]) => [a * sd, y, u]).sort((a, b) => a[0] - b[0]), concrete, s => !cliff(s));
-    for (let i = 12; i < N - 12; i++) if (cliff(i)) for (const f of [0, .5]) { const q = at(i + f); posts.push([q.p.x + q.r.x * (e + .1) * sd, q.p.y, q.p.z + q.r.z * (e + .1) * sd, Math.atan2(q.t.x, q.t.z)]); }
+    for (let i = 12; i < Math.min(END, N - 12); i++) if (cliff(i)) for (const f of [0, .5]) { const q = at(i + f); posts.push([q.p.x + q.r.x * (e + .1) * sd, q.p.y, q.p.z + q.r.z * (e + .1) * sd, Math.atan2(q.t.x, q.t.z)]); }
   });
   const inst = (g, m, list, f) => { const o = new T.InstancedMesh(g, m, Math.max(1, list.length)), d = new T.Object3D(); list.forEach((a, i) => { d.position.set(0, 0, 0); d.rotation.set(0, 0, 0); d.scale.setScalar(1); f(d, a, i, o); d.updateMatrix(); o.setMatrixAt(i, d.matrix); }); o.count = list.length; o.frustumCulled = false; o.castShadow = o.receiveShadow = true; return o; };
   scene.add(inst(new T.BoxGeometry(.11, 1.1, .16), steel, posts, (d, a) => { d.position.set(a[0], a[1] + .2, a[2]); d.rotation.y = a[3]; }));
   // ป้ายโค้งดำเหลือง ฝั่งนอกโค้ง
   const chev = tex(canvas(128, 160, (x, w, h) => { x.fillStyle = '#f5b800'; x.fillRect(0, 0, w, h); x.strokeStyle = '#111'; x.lineWidth = 38; x.beginPath(); x.moveTo(28, -6); x.lineTo(92, h / 2); x.lineTo(28, h + 6); x.stroke(); x.lineWidth = 7; x.strokeRect(0, 0, w, h); })), chevs = [[], []];
-  for (let i = 20; i < N - 20; i += 2) { const c = curve(i); if (Math.abs(c) > 1 / 42) { const q = at(i), s = -Math.sign(c), e = s * (HALF + 1.15); chevs[c > 0 ? 0 : 1].push([q.p.x + q.r.x * e, q.p.y, q.p.z + q.r.z * e, Math.atan2(-q.t.x, -q.t.z)]); } }
+  for (let i = 20; i < Math.min(END, N - 20); i += 2) { const c = curve(i); if (Math.abs(c) > 1 / 42) { const q = at(i), s = -Math.sign(c), e = s * (HALF + 1.15); chevs[c > 0 ? 0 : 1].push([q.p.x + q.r.x * e, q.p.y, q.p.z + q.r.z * e, Math.atan2(-q.t.x, -q.t.z)]); } }
   chevs.forEach((l, k) => { const t = chev.clone(); if (k) { t.repeat.x = -1; t.offset.x = 1; } t.needsUpdate = true; scene.add(inst(new T.PlaneGeometry(.62, .78), new T.MeshStandardMaterial({ map: t, roughness: .5, side: T.DoubleSide, emissive: '#fff', emissiveMap: t, emissiveIntensity: .12 }), l, (d, a) => { d.position.set(a[0], a[1] + 1.35, a[2]); d.rotation.y = a[3]; })); scene.add(inst(new T.CylinderGeometry(.035, .035, 1.5, 6), steel, l, (d, a) => d.position.set(a[0] , a[1] + .5, a[2]))); });
   // หลักกิโลเมตร
   for (let k = 1; k * 1000 < N * step; k++) { const q = at(k * 1000 / step), sd = drop[0][Math.round(k * 1000 / step)] > 2.6 ? 1 : -1, t = tex(canvas(128, 192, (x, w, h) => { x.fillStyle = '#eeeae0'; x.fillRect(0, 0, w, h); x.fillStyle = '#111'; x.textAlign = 'center'; x.font = '600 34px Mitr'; x.fillText('ดอยสุเทพ', 64, 70); x.font = '600 74px Mitr'; x.fillText(Math.round(N * step / 1000 - k), 64, 150); })); const m = new T.Mesh(new T.BoxGeometry(.55, .85, .28), [0, 0, 0, 0, 1, 1].map(f => new T.MeshStandardMaterial(f ? { map: t } : { color: '#dcd8cc' }))); m.position.copy(q.p).addScaledVector(q.r, sd * (HALF + 2.1)).y += .3; m.rotation.y = Math.atan2(-q.t.x, -q.t.z); m.castShadow = true; scene.add(m); }
@@ -132,6 +133,28 @@ window.SingWorld = async (T, R, dir, { hdr = false } = {}) => { // hdr = วา�
     const col = new T.Color(), put = (d, a, i, o) => { d.position.set(a[0], a[1], a[2]); d.rotation.y = a[3]; d.scale.set(a[4], a[4] * (.9 + (a[3] % 1) * .25), a[4]); const v = a[3] * 7 % 1; o.setColorAt(i, col.setHSL(.13 + v * .17, .22, .5 + v * .38)); };
     KIND.forEach((k, i) => { local.add(inst(k.g, k.m, T1[i], put)); local.add(inst(trunkG, trunkM, T1[i], (d, a) => { d.position.set(a[0], a[1], a[2]); d.rotation.y = a[3]; d.scale.set(a[4], a[4] * k.h, a[4]); })); });
     const ft = inst(farTG, farTM, TF, put); ft.castShadow = false; local.add(ft); local.add(inst(bushG, bushM, BU, put)); const gs = inst(grassG, grassM, GR, put); gs.castShadow = false; local.add(gs);
+  }
+
+  /* ช่วงที่ขับได้ a..b (ลำดับจุดบนถนน): พื้นละเอียดทั้งช่วง ต้นไม้แบ่งเป็นช่อง 60 ม. คืนค่า update(ตำแหน่ง) ไว้สลับต้นละเอียดกับแผ่นภาพ
+     layer 1 = เห็นเฉพาะกล้องหลัก  layer 2 = เห็นเฉพาะในภาพสะท้อนถนนเปียก (ต้นไม้ใช้แผ่นภาพแทน) */
+  async function section(a, b, tick = () => {}) {
+    if (local) scene.remove(local); local = new T.Group(); scene.add(local); const pad = 260, c = 5, P = road.slice(Math.max(0, a - 12), Math.min(N, b + 20)), lo = k => Math.floor((Math.min(...P.map(p => p[k])) - pad) / cell) * cell, hi = k => Math.ceil((Math.max(...P.map(p => p[k])) + pad) / cell) * cell, X0 = lo(0), X1 = hi(0), Z0 = lo(1), Z1 = hi(1);
+    const TS = 210, rest = () => new Promise(r => setTimeout(r, 0)), tiles = Math.ceil((X1 - X0) / TS) * Math.ceil((Z1 - Z0) / TS); let done = 0; const q = rng(77);
+    const cellH = (x, z) => { const o = near(x, z), h = ground(x, z, o), cut = o ? Math.max(0, 1 - o.d / 24) : 0, steep = o ? sm(.25, .9, Math.abs(raw(x, z) - o.y) / Math.max(6, o.d)) : 0; return [h, steep * sm(0, .5, cut), clamp(cut * 1.1 * (.35 + steep), 0, 1)]; };
+    const col = new T.Color(), put = (d, e, i, o) => { d.position.set(e[0], e[1], e[2]); d.rotation.y = e[3]; d.scale.set(e[4], e[4] * (.9 + (e[3] % 1) * .25), e[4]); const v = e[3] * 7 % 1; o.setColorAt(i, col.setHSL(.13 + v * .17, .22, .5 + v * .38)); };
+    const keep = (m, cast) => { m.castShadow = cast; m.frustumCulled = true; m.computeBoundingSphere(); m.matrixAutoUpdate = false; local.add(m); return m; }, near60 = new Map(), G = 60, slot = (x, z) => { const k = Math.floor(x / G) + ',' + Math.floor(z / G); if (!near60.has(k)) near60.set(k, { x: (Math.floor(x / G) + .5) * G, z: (Math.floor(z / G) + .5) * G, t: [[], [], []], b: [], g: [] }); return near60.get(k); };
+    for (let x = X0; x < X1; x += TS) for (let z = Z0; z < Z1; z += TS) {
+      const w = Math.min(TS, X1 - x), d = Math.min(TS, Z1 - z), g = new T.Mesh(grid(x, z, Math.round(w / c) + 1, Math.round(d / c) + 1, c, cellH, 12), groundM); g.receiveShadow = true; g.matrixAutoUpdate = false; local.add(g); const TF = [], S = 6.2;
+      for (let i = x; i < x + w; i += S) for (let j = z; j < z + d; j += S) { const A = i + q() * S, B = j + q() * S, r1 = q(), r2 = q(), r3 = q(); if (!wild(A, B) && r1 > .22) continue; const o = near(A, B); if (o && o.d < 8.4 + r2 * 2 || !clear(A, B, 3)) continue; const e = [A, ground(A, B, o) - .2, B, r2 * 6.28, .75 + r3 * .75]; o && o.d < 34 ? slot(A, B).t[(r1 * 97 | 0) % 3].push(e) : TF.push(e); }
+      if (TF.length) keep(inst(farTG, farTM, TF, put), false); tick(++done / tiles * .8); await rest();
+    }
+    for (let s = Math.max(0, a - 10); s < Math.min(N - 1, b + 16); s += .16) { const Q = at(s); for (const k of [-1, 1]) for (let n = 0; n < 4; n++) { const o = 7 + q() * q() * 15, A = Q.p.x + Q.r.x * k * o, B = Q.p.z + Q.r.z * k * o, h = near(A, B); if (!h || h.d < 6.9 || !clear(A, B, 0)) continue; const e = [A, ground(A, B, h) - .08, B, q() * 6.28, .7 + q() * .8]; (n === 0 && q() < .5 ? slot(A, B).b : slot(A, B).g).push(e); } }
+    const L = []; for (const k of near60.values()) { const hi = new T.Group(), lowT = new T.Group(), gr = new T.Group(); local.add(hi, lowT, gr);
+      const into = (g, m, cast, lay) => { m.castShadow = cast; m.frustumCulled = true; m.computeBoundingSphere(); m.matrixAutoUpdate = false; if (lay) m.layers.set(lay); g.add(m); };
+      KIND.forEach((f, i) => { if (!k.t[i].length) return; into(hi, inst(f.g, f.m, k.t[i], put), true, 1); into(hi, inst(trunkG, trunkM, k.t[i], (d, e) => { d.position.set(e[0], e[1], e[2]); d.rotation.y = e[3]; d.scale.set(e[4], e[4] * f.h, e[4]); }), true, 1); });
+      const all = k.t.flat(); if (all.length) into(lowT, inst(farTG, farTM, all, put), false, 2); if (k.b.length) into(gr, inst(bushG, bushM, k.b, put), false, 1); if (k.g.length) into(gr, inst(grassG, grassM, k.g, put), false, 1); L.push({ ...k, hi, lowT, gr }); }
+    rect.value.set(X0 + c, Z0 + c, X1 - c, Z1 - c); tick(.9);
+    return { update(p, R1 = 130, R2 = 85) { for (const k of L) { const d = Math.hypot(k.x - p.x, k.z - p.z), h = k.hi.visible ? d < R1 + 8 : d < R1 - 8; k.hi.visible = h; for (const m of k.lowT.children) h ? m.layers.disable(1) : m.layers.enable(1); k.gr.visible = d < R2; } }, shadow(on) { for (const k of L) for (const m of k.hi.children) m.castShadow = on; } };
   }
 
   /* ---------- อาคารจริงจากแผนที่ (รูปทรงประมาณ) ---------- */
@@ -180,5 +203,5 @@ window.SingWorld = async (T, R, dir, { hdr = false } = {}) => { // hdr = วา�
   const route = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(road.filter((_, i) => i % 4 === 0).map(p => V(p[0], Math.max(p[2], raw(p[0], p[1])) + 9, p[1]))), 2400, 9, 8), new T.MeshBasicMaterial({ color: '#ffc21a', fog: false, toneMapped: false })); route.visible = false; scene.add(route);
   const light = p => { const d = sun.userData.d; sun.target.position.copy(p); sun.position.copy(p).addScaledVector(d, 320); };
   const wl = new T.PointLight('#ffb84d', 0, 90, 1.4); wl.position.set(wat.position.x, wat.position.y + 14, wat.position.z + 14); scene.add(wl); wat.light = wl;
-  return { roadM, noiseT, steel, canvas, tex, inst, rng, local: () => local, route, rect, scene, map, at, raw, ground, near, focus, setSky, light, sky, wat, N, step, drop, curve, HALF, V };
+  return { section, gantry, sun, su, roadM, noiseT, steel, canvas, tex, inst, rng, local: () => local, route, rect, scene, map, at, raw, ground, near, focus, setSky, light, sky, wat, N, step, drop, curve, HALF, V };
 };
