@@ -19,16 +19,16 @@
   // รอบเครื่องเปลี่ยนเป็นเส้นตรง  ประมาณจากเครื่อง 1NZ-FE: แรงหน่วงภายในราว 23 Nm แรงเฉื่อยรวมฟลายวีลราว .13 kg m2 = ตกราว 1,700 รอบ/วินาทีเมื่อเหยียบคลัตช์ เร่งเปล่าขึ้นราว 9,000
   const FALL = 1700, RISE = 9000, CLUTCH = 8000, rev = (rpm, to, dt, down = FALL) => rpm > to ? Math.max(to, rpm - down * dt) : Math.min(to, rpm + RISE * dt);
   function ride(T, opt) {
-    const p = spec(opt), L = p.a + p.b, Iz = p.m * 1.55, S = { p, s: 0, off: 0, x: 0, z: 0, h: 0, u: 0, v: 0, w: 0, steer: 0, gear: 1, rpm: 800, cut: 0, ax: 0, ay: 0, slip: 0, spin: 0, hit: 0, scrape: 0, rise: 0, thr: 0, brk: 0, hits: 0, clutch: 0, lim: 0, dump: 0, open: 0, drift: 0 }; let wet = 0, man = 0, gr = 1, wind = 0;
+    const p = spec(opt), L = p.a + p.b, Iz = p.m * 1.55, S = { p, s: 0, off: 0, x: 0, z: 0, h: 0, u: 0, v: 0, w: 0, steer: 0, gear: 1, rpm: 800, cut: 0, ax: 0, ay: 0, slip: 0, spin: 0, hit: 0, scrape: 0, rise: 0, thr: 0, brk: 0, hits: 0, clutch: 0, lim: 0, dump: 0, open: 0, drift: 0, tuck: 0 }; let wet = 0, man = 0, gr = 1, wind = 0, eng = 0;
     const tyre = al => Math.sin(1.45 * Math.atan(9.5 * al));
-    function place(s, off = 0) { const q = T.at(s); Object.assign(S, { s, off, x: q.x - q.tz * off, z: q.z + q.tx * off, h: Math.atan2(q.tx, -q.tz), u: 0, v: 0, w: 0, steer: 0, gear: 1, rpm: 800, cut: 0, ax: 0, ay: 0, rise: q.rise, hit: 0, scrape: 0, hits: 0, clutch: 0, lim: 0, dump: 0, open: 0, drift: 0 }); gr = 1; wind = 0; }
+    function place(s, off = 0) { const q = T.at(s); Object.assign(S, { s, off, x: q.x - q.tz * off, z: q.z + q.tx * off, h: Math.atan2(q.tx, -q.tz), u: 0, v: 0, w: 0, steer: 0, gear: 1, rpm: 800, cut: 0, ax: 0, ay: 0, rise: q.rise, hit: 0, scrape: 0, hits: 0, clutch: 0, lim: 0, dump: 0, open: 0, drift: 0, tuck: 0 }); gr = 1; wind = eng = 0; }
     // เครื่องหมุนเปล่า (เกียร์ว่างหรือเหยียบคลัตช์): ถึงเส้นแดงตัดไฟจนตกราว 350 รอบแล้วจ่ายใหม่ เข็มสวิงเอง
     function spinFree(dt, gas) { S.clutch = S.dump = 1; wind = 0; if (S.rpm >= p.red) S.lim = 1; else if (S.rpm < p.red - 350 || !gas) S.lim = 0; S.rpm = S.lim ? rev(S.rpm, 850, dt) : rev(S.rpm, gas ? p.red + 40 : 850, dt * (gas ? .35 + .65 * gas : 1)); S.thr = S.lim ? 0 : gas; }
     function sub(dt, c) {
       const gas = clamp(c.gas || 0, 0, 1), sp = Math.hypot(S.u, S.v), open = S.gear === 0 || !!c.clutch, back = c.brake > .05 && S.u < .6 && !gas && !open, brake = back ? 0 : clamp(c.brake || 0, 0, 1);
       const out = Math.abs(S.off) > T.half(S.s) - .5, mu = p.mu * (wet ? .92 : 1) * (out ? .86 : 1);
       // พวงมาลัย: ยิ่งเร็วยิ่งหักได้น้อย พอดีกับแรงยึดเกาะ และช่วยแก้อาการเมื่อท้ายออก
-      const beta = sp > 8 ? Math.atan2(S.v, Math.abs(S.u)) : 0, mx = Math.min(.78, L * mu * G * 1.15 / Math.max(9, S.u * S.u) + .19), want = clamp(c.steer || 0, -1, 1) * mx + clamp(beta * (c.hand ? .15 : .55), -.3, .3); S.steer += clamp(want - S.steer, -6.5 * dt, 6.5 * dt);
+      const beta = sp > 8 ? Math.atan2(S.v, Math.abs(S.u)) : 0, mx = Math.min(.78, L * mu * G * 1.15 * (1 + .45 * S.tuck) / Math.max(9, S.u * S.u) + .19), want = clamp(c.steer || 0, -1, 1) * mx + clamp(beta * (c.hand ? .15 : .55), -.3, .3); S.steer += clamp(want - S.steer, -6.5 * dt, 6.5 * dt);
       // เครื่องและเกียร์อัตโนมัติ
       const ratio = back ? 3.25 * p.fd : p.gear[Math.max(0, S.gear - 1)] * p.fd, rw = Math.abs(S.u) / p.r * 9.549 * ratio; S.cut = Math.max(0, S.cut - dt); 
       // รอบตอนออกตัว = คลัตช์ลื่นอยู่ ค่อย ๆ ไต่ไปเจอล้อ
@@ -37,10 +37,10 @@
         if (S.cut) S.rpm = rev(S.rpm, to, dt); else if (S.clutch || rw < 1500) { S.rpm = rev(S.rpm, to, dt, CLUTCH); if (Math.abs(S.rpm - to) < 1) S.clutch = S.dump = 0; } // เหยียบคลัตช์ = ตกเอง, คลัตช์กำลังจับ = ถูกล้อดึง, จับแล้ว = ผูกกับล้อ
         else { wind = S.lim && rw < p.red + 150 ? Math.min(260, wind + 2600 * dt) : Math.max(0, wind - 5200 * dt); S.rpm = to - wind; } } // ตัดรอบ: จ่ายไฟเป็นจังหวะ เพลาคลายตัว เข็มจึงสวิง
       S.open = open; if (back || man && S.gear > 1 && Math.abs(S.u) < 1 && !gas && !open) S.gear = 1; if (!man && !S.cut && !back && !open) { const dn = S.gear > 1 ? Math.abs(S.u) / p.r * 9.549 * p.gear[S.gear - 2] * p.fd : 1e9; if (rw > p.red - 120 && S.gear < 5 && gas > .2 || rw > 3600 && gas < .3 && gas > 0 && S.gear < 5) { S.gear++; S.cut = p.shift; } else if (dn < (gas > .6 || brake ? p.red - 1150 : 2500)) { S.gear--; S.cut = p.shift * .6; } }
-      let Fx = S.cut || open ? 0 : back ? -3200 * c.brake * clamp((7 + S.u) / 2, 0, 1) : S.lim || rw > p.red + 150 ? 0 : (gas * torque(Math.max(S.rpm, 1500), p) + (S.dump && S.rpm > to + 60 ? 109 : 0)) * ratio * .88 / p.r; if (!gas && !back && !open && S.u > 1) Fx -= S.cut ? 0 : (10 + 2.2 * S.rpm / 1000) * ratio / p.r; const over = man && !back && !open && S.u > 1 ? clamp((rw - p.red - 150) / 1400, 0, 1) : 0; Fx -= over * p.m * G * .34; // ลงเกียร์ทั้งที่เร็วเกิน: เครื่องหน่วงรถแรง ๆ จนรอบกลับลงมา
+      let Fx = S.cut || open ? 0 : back ? -3200 * c.brake * clamp((7 + S.u) / 2, 0, 1) : S.lim || rw > p.red + 150 ? 0 : (gas * torque(Math.max(S.rpm, 1500), p) + (S.dump && S.rpm > to + 60 ? 109 : 0)) * ratio * .88 / p.r; if (!gas && !back && !open && S.u > 1) Fx -= S.cut ? 0 : (10 + 2.2 * S.rpm / 1000) * ratio / p.r; const over = man && !back && !open && S.u > 1 ? clamp((rw - p.red - 150) / 1400, 0, 1) : 0; Fx -= over * p.m * G * .34; if (!over) eng = 0; { const t = eng && !c.hand && !S.drift ? .55 + .45 * over : 0; S.tuck += clamp(t - S.tuck, -2 * dt, 9 * dt); } // ลงเกียร์ทั้งที่เร็วเกิน: เครื่องหน่วงรถแรง ๆ จนรอบกลับลงมา  ระหว่างนั้น (และอีกครึ่งวินาที) หน้ารถจิกโค้ง = tuck 0..1
       const Nf = p.m * (G * p.b / L - S.ax * p.hcg / L), Nr = p.m * (G * p.a / L + S.ax * p.hcg / L), sg = Math.sign(S.u) || 0, Bt = brake * p.m * G * mu * 1.02, Bf = Bt * .66, Br = Bt * .34 + (c.hand ? Nr * mu * .1 : 0), ff = clamp(Fx - Bf * sg, -Nf * mu, Nf * mu), fr = clamp(-Br * sg, -Nr * mu, Nr * mu); S.spin = Math.max(0, Math.abs(Fx) / (Nf * mu) - 1);
       const left = (f, n, k = 1) => Math.sqrt(Math.max(.16, 1 - (k * f / (n * mu)) ** 2)), U = Math.max(Math.abs(S.u), 2.5), d = S.steer * (S.u < -.3 ? -1 : 1), af = Math.atan2(S.v + p.a * S.w, U) - d, ar = Math.atan2(S.v - p.b * S.w, U);
-      const k = clamp(1 - (Math.abs(S.u) - 2) / 4, 0, 1), Yf = (k - 1) * Nf * mu * 1.16 * left(ff, Nf, .5) * tyre(af), Yr = (k - 1) * Nr * mu * (c.hand ? .42 : 1.25) * left(fr, Nr) * tyre(ar), cd = Math.cos(d), sd = Math.sin(d), q = T.at(S.s, tmp), al = Math.sin(S.h) * q.tx - Math.cos(S.h) * q.tz, lat = Math.cos(S.h) * q.tx + Math.sin(S.h) * q.tz;
+      const k = clamp(1 - (Math.abs(S.u) - 2) / 4, 0, 1), Yf = (k - 1) * Nf * mu * 1.16 * (1 + .4 * S.tuck) * left(ff, Nf, .5) * tyre(af), Yr = (k - 1) * Nr * mu * (c.hand ? .42 : 1.25 + .5 * S.tuck) * left(fr, Nr) * tyre(ar), cd = Math.cos(d), sd = Math.sin(d), q = T.at(S.s, tmp), al = Math.sin(S.h) * q.tx - Math.cos(S.h) * q.tz, lat = Math.cos(S.h) * q.tx + Math.sin(S.h) * q.tz;
       const drag = .4 * S.u * Math.abs(S.u) + (Math.abs(S.u) > .1 ? sg * p.m * G * (out ? .05 : .013) : 0); let ax = (ff * cd - Yf * sd + fr - drag) / p.m - G * q.rise * al, ay = (Yf * cd + ff * sd + Yr) / p.m - G * q.rise * lat;
       if (sp < .5 && (!gas || open) && !back) { ax = -S.u * 8; ay = -S.v * 8; } // จอดนิ่ง เบรกค้างให้
       const pu = S.u; S.u += (ax + S.v * S.w) * dt; if (brake && pu * S.u < 0) S.u = 0; S.v += (ay - S.u * S.w) * dt; S.w += ((p.a * (Yf * cd + ff * sd) - p.b * Yr) / Iz - S.w * .35) * dt;
@@ -50,7 +50,7 @@
         if (S.drift) { const v0 = on ? sp : Math.hypot(S.u, S.v), dir = -Math.sign(be), st = clamp(c.steer || 0, -1, 1) * dir, hold = c.hand || gas > .2 && !brake, tgt = hold ? clamp(.3 + st * (st > 0 ? .38 : .7), 0, .68) : 0, r = clamp((tgt - mag) * 5, -2.4, 2.8), v = Math.max(0, v0 + ((gas > .2 ? .5 : -1.8) - brake * 6.5 - G * q.rise * al * .5 - (out ? 2 : 0)) * dt), m = mag + r * dt;
           S.w += (dir * (mu * G * (.7 + .5 * Math.max(0, st)) / Math.max(v, 6) + r) - S.w) * Math.min(1, dt * 14); S.u = v * Math.cos(m); S.v = -dir * v * Math.sin(m); } }
       if (!c.hand && !S.drift && S.u > 6) { // ตัวช่วยทรงตัว: ท้ายเริ่มออกเกิน 6 องศา หรือหมุนเร็วกว่าที่ยางรับไหว ก็ดึงกลับ  ดึงเบรกมือ = ปิด ให้ดริฟต์ได้
-        const be = Math.atan2(S.v, S.u), ex = Math.sign(be) * Math.max(0, Math.abs(be) - .1), wm = 1.15 * mu * G / S.u; S.w += ex * 26 * dt; S.w += (clamp(S.w, -wm, wm) - S.w) * Math.min(1, dt * 14); }
+        const be = Math.atan2(S.v, S.u), ex = Math.sign(be) * Math.max(0, Math.abs(be) - .1), wm = 1.15 * (1 + .4 * S.tuck) * mu * G / S.u; S.w += ex * 26 * dt; S.w += (clamp(S.w, -wm, wm) - S.w) * Math.min(1, dt * 14); }
       if (k) { S.w = lerp(S.w, S.u * Math.tan(S.steer) / L, k * Math.min(1, dt * 20)); S.v = lerp(S.v, S.w * p.b, k * Math.min(1, dt * 20)); }
       S.ax += (ax - S.ax) * Math.min(1, dt * 9); S.ay += (ay - S.ay) * Math.min(1, dt * 9); S.slip = sp > 4 ? Math.max(Math.abs(af), Math.abs(ar)) : 0; if (!open) S.thr = S.lim ? 0 : gas; S.brk = brake;
       S.h += S.w * dt; const ch = Math.cos(S.h), sh = Math.sin(S.h); S.x += (sh * S.u + ch * S.v) * dt; S.z += (-ch * S.u + sh * S.v) * dt;
@@ -61,7 +61,7 @@
     }
     const tmp = {};
     // เกียร์มือ: +1 ขึ้น -1 ลง  คืน false เมื่อสุดเกียร์  ลงเกียร์ได้ทุกความเร็ว
-    function shift(d) { const g = S.gear + d; if (!man || g < 0 || g > 5) return false; S.gear = g; S.cut = d > 0 ? .13 : .08; return true; }
+    function shift(d) { const g = S.gear + d; if (!man || g < 0 || g > 5) return false; S.gear = g; S.cut = d > 0 ? .13 : .08; eng = d < 0 && g ? 1 : 0; return true; }
     return { S, place, shift, idle(dt, gas) { spinFree(dt, gas); }, set manual(v) { man = v; }, set wet(v) { wet = v; }, step(dt, c) { const n = Math.max(1, Math.ceil(dt * 120)); for (let i = 0; i < n; i++) sub(dt / n, c); } };
   }
   // คนขับอัตโนมัติ ใช้ทดสอบ: มองไปข้างหน้า เบรกตามรัศมีโค้ง
