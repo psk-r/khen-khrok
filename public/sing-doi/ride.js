@@ -10,10 +10,10 @@
     function find(x, z, s) { for (let k = 0; k < 5; k++) { at(s, out); const d = ((x - out.x) * out.tx + (z - out.z) * out.tz) / step; s = clamp(s + clamp(d, -3, 3), 0, N - 1.001); if (Math.abs(d) < 1e-4) break; } at(s, out); out.s = s; out.off = -(x - out.x) * out.tz + (z - out.z) * out.tx; return out; } // off = ห่างกลางถนน + คือขวา
     return { at, find, N, step, half, lane };
   }
-  // รถแต่ละรุ่น: curve = กราฟแรงบิด [รอบ, Nm]  gear = อัตราทด  fd = เฟืองท้าย  เพิ่มรุ่นใหม่ = เพิ่มแถว จังหวะออกตัว เปลี่ยนเกียร์ ดูดลม และตัวช่วยคันตามหลังคิดจากกราฟของรุ่นนั้นเอง
-  const CARS = { hepma: { m: 1125, red: 6300, gear: [3.545, 1.904, 1.31, .969, .815], fd: 3.72, cda: .4, curve: [[700, 85], [1500, 112], [2500, 128], [4200, 141], [5200, 136], [6000, 130], [6600, 123], [7200, 114]] } }; // เก๋ง 1.5 ลิตร ขับหน้า  จุดบนกราฟนอกจากค่าสูงสุดเป็นค่าประมาณ
+  // รถแต่ละรุ่น: curve = กราฟแรงบิด [รอบ, Nm]  gear = อัตราทด  fd = เฟืองท้าย  flame = ขนาดไฟออกท่อตอนตัดรอบ 0..1 (รถแรงตั้งได้ถึง 1)  เพิ่มรุ่นใหม่ = เพิ่มแถว จังหวะออกตัว เปลี่ยนเกียร์ ดูดลม และตัวช่วยคันตามหลังคิดจากกราฟของรุ่นนั้นเอง
+  const CARS = { hepma: { m: 1125, red: 6300, gear: [3.545, 1.904, 1.31, .969, .815], fd: 3.72, cda: .4, flame: .3, curve: [[700, 85], [1500, 112], [2500, 128], [4200, 141], [5200, 136], [6000, 130], [6600, 123], [7200, 114]] } }; // เก๋ง 1.5 ลิตร ขับหน้า  จุดบนกราฟนอกจากค่าสูงสุดเป็นค่าประมาณ
   // ของแต่งแต่ละชิ้นเปลี่ยนตัวเลขคนละเรื่อง
-  function spec({ car = 'hepma', remap = 0, pipe = 0, wheel = 0, low = 0 } = {}) { const C = CARS[car], p = { curve: C.curve, cda: C.cda, m: C.m - (pipe ? 8 : 0), a: 1.05, b: 1.485, hcg: low ? .47 : .55, mu: 1.06 + (wheel ? .09 : 0) + (low ? .04 : 0), roll: low ? .55 : 1, r: wheel ? .308 : .297, tq: (1 + (remap ? .15 : 0)) * (1 + (pipe ? .05 : 0)), red: C.red + (remap ? 600 : 0), top: pipe ? .07 : 0, gear: C.gear, fd: C.fd, shift: .26 };
+  function spec({ car = 'hepma', remap = 0, pipe = 0, wheel = 0, low = 0 } = {}) { const C = CARS[car], p = { curve: C.curve, cda: C.cda, flame: C.flame * (pipe ? 1.5 : 1) * (remap ? 1.15 : 1), m: C.m - (pipe ? 8 : 0), a: 1.05, b: 1.485, hcg: low ? .47 : .55, mu: 1.06 + (wheel ? .09 : 0) + (low ? .04 : 0), roll: low ? .55 : 1, r: wheel ? .308 : .297, tq: (1 + (remap ? .15 : 0)) * (1 + (pipe ? .05 : 0)), red: C.red + (remap ? 600 : 0), top: pipe ? .07 : 0, gear: C.gear, fd: C.fd, shift: .26 };
     return Object.assign(p, windows(p));
   }
   // ช่วงรอบที่ดีของรถคันนั้น: ออกตัว = แรงบิดไม่ต่ำกว่า 97% ของสูงสุด  เปลี่ยนเกียร์ = แรงม้าไม่ต่ำกว่า 95% (เป๊ะ) หรือ 88% (ดี) จนถึงเส้นแดง
@@ -24,11 +24,11 @@
   // รอบเครื่องเปลี่ยนเป็นเส้นตรง  ประมาณจากเครื่อง 1NZ-FE: แรงหน่วงภายในราว 23 Nm แรงเฉื่อยรวมฟลายวีลราว .13 kg m2 = ตกราว 1,700 รอบ/วินาทีเมื่อเหยียบคลัตช์ เร่งเปล่าขึ้นราว 9,000
   const FALL = 1700, RISE = 9000, CLUTCH = 8000, rev = (rpm, to, dt, down = FALL) => rpm > to ? Math.max(to, rpm - down * dt) : Math.min(to, rpm + RISE * dt);
   function ride(T, opt) {
-    const p = spec(opt), L = p.a + p.b, Iz = p.m * 1.55, S = { p, s: 0, off: 0, x: 0, z: 0, h: 0, u: 0, v: 0, w: 0, steer: 0, gear: 1, rpm: 800, cut: 0, ax: 0, ay: 0, slip: 0, spin: 0, hit: 0, scrape: 0, rise: 0, thr: 0, brk: 0, hits: 0, clutch: 0, lim: 0, dump: 0, open: 0, drift: 0, tuck: 0 }; let wet = 0, man = 0, gr = 1, wind = 0, eng = 0, push = 0, kick = 109, foot = 0;
+    const p = spec(opt), L = p.a + p.b, Iz = p.m * 1.55, S = { p, s: 0, off: 0, x: 0, z: 0, h: 0, u: 0, v: 0, w: 0, steer: 0, gear: 1, rpm: 800, cut: 0, ax: 0, ay: 0, slip: 0, spin: 0, hit: 0, scrape: 0, rise: 0, thr: 0, brk: 0, hits: 0, clutch: 0, lim: 0, dump: 0, open: 0, drift: 0, tuck: 0, cuts: 0 }; let wet = 0, man = 0, gr = 1, wind = 0, eng = 0, push = 0, kick = 109, foot = 0;
     const tyre = al => Math.sin(1.45 * Math.atan(9.5 * al));
-    function place(s, off = 0) { const q = T.at(s); Object.assign(S, { s, off, x: q.x - q.tz * off, z: q.z + q.tx * off, h: Math.atan2(q.tx, -q.tz), u: 0, v: 0, w: 0, steer: 0, gear: 1, rpm: 800, cut: 0, ax: 0, ay: 0, rise: q.rise, hit: 0, scrape: 0, hits: 0, clutch: 0, lim: 0, dump: 0, open: 0, drift: 0, tuck: 0 }); gr = 1; wind = eng = push = foot = 0; kick = 109; S.rate = null; }
+    function place(s, off = 0) { const q = T.at(s); Object.assign(S, { s, off, x: q.x - q.tz * off, z: q.z + q.tx * off, h: Math.atan2(q.tx, -q.tz), u: 0, v: 0, w: 0, steer: 0, gear: 1, rpm: 800, cut: 0, ax: 0, ay: 0, rise: q.rise, hit: 0, scrape: 0, hits: 0, clutch: 0, lim: 0, dump: 0, open: 0, drift: 0, tuck: 0, cuts: 0 }); gr = 1; wind = eng = push = foot = 0; kick = 109; S.rate = null; }
     // เครื่องหมุนเปล่า (เกียร์ว่างหรือเหยียบคลัตช์): ถึงเส้นแดงตัดไฟจนตกราว 350 รอบแล้วจ่ายใหม่ เข็มสวิงเอง
-    function spinFree(dt, gas) { S.clutch = S.dump = 1; wind = 0; if (S.rpm >= p.red) S.lim = 1; else if (S.rpm < p.red - 350 || !gas) S.lim = 0; S.rpm = S.lim ? rev(S.rpm, 850, dt) : rev(S.rpm, gas ? p.red + 40 : 850, dt * (gas ? .35 + .65 * gas : 1)); S.thr = S.lim ? 0 : gas; }
+    function spinFree(dt, gas) { S.clutch = S.dump = 1; wind = 0; if (S.rpm >= p.red) { if (!S.lim) S.cuts++; S.lim = 1; } else if (S.rpm < p.red - 350 || !gas) S.lim = 0; S.rpm = S.lim ? rev(S.rpm, 850, dt) : rev(S.rpm, gas ? p.red + 40 : 850, dt * (gas ? .35 + .65 * gas : 1)); S.thr = S.lim ? 0 : gas; }
     function sub(dt, c) {
       const gas = foot = clamp(c.gas || 0, 0, 1), sp = Math.hypot(S.u, S.v), open = S.gear === 0 || !!c.clutch, back = c.brake > .05 && S.u < .6 && !gas && !open, brake = back ? 0 : clamp(c.brake || 0, 0, 1);
       const out = Math.abs(S.off) > T.half(S.s) - .5, mu = p.mu * (wet ? .92 : 1) * (out ? .86 : 1);
@@ -38,7 +38,7 @@
       const ratio = back ? 3.25 * p.fd : p.gear[Math.max(0, S.gear - 1)] * p.fd, rw = Math.abs(S.u) / p.r * 9.549 * ratio; S.cut = Math.max(0, S.cut - dt); if (!S.cut) push = Math.max(0, push - dt);
       // รอบตอนออกตัว = คลัตช์ลื่นอยู่ ค่อย ๆ ไต่ไปเจอล้อ
       const slipTo = 850 + gas * (1750 + 60 * Math.max(0, S.u)) * clamp((8 - S.u) / 2, 0, 1), to = clamp(Math.max(rw, slipTo), 800, rw > p.red + 150 && man ? 7900 : p.red + 150); if (S.gear !== gr) { gr = S.gear; S.clutch = 1; }
-      if (open) spinFree(dt, gas); else { S.lim = S.dump ? 0 : Math.max(0, S.lim - dt); if (gas && S.rpm >= p.red && !S.lim && !S.cut && !S.clutch) S.lim = .1;
+      if (open) spinFree(dt, gas); else { S.lim = S.dump ? 0 : Math.max(0, S.lim - dt); if (gas && S.rpm >= p.red && !S.lim && !S.cut && !S.clutch) { S.lim = .1; S.cuts++; }
         if (S.cut) S.rpm = rev(S.rpm, to, dt); else if (S.clutch || rw < 1500) { S.rpm = rev(S.rpm, to, dt, CLUTCH); if (Math.abs(S.rpm - to) < 1) S.clutch = S.dump = 0, kick = 109; } // เหยียบคลัตช์ = ตกเอง, คลัตช์กำลังจับ = ถูกล้อดึง, จับแล้ว = ผูกกับล้อ
         else { wind = S.lim && rw < p.red + 150 ? Math.min(260, wind + 2600 * dt) : Math.max(0, wind - 5200 * dt); S.rpm = to - wind; } } // ตัดรอบ: จ่ายไฟเป็นจังหวะ เพลาคลายตัว เข็มจึงสวิง
       S.open = open; if (back || man && S.gear > 1 && Math.abs(S.u) < 1 && !gas && !open) S.gear = 1; if (!man && !S.cut && !back && !open) { const dn = S.gear > 1 ? Math.abs(S.u) / p.r * 9.549 * p.gear[S.gear - 2] * p.fd : 1e9; if (rw > p.red - 120 && S.gear < 5 && gas > .2 || rw > 3600 && gas < .3 && gas > 0 && S.gear < 5) { S.gear++; S.cut = p.shift; } else if (dn < (gas > .6 || brake ? p.red - 1150 : 2500)) { S.gear--; S.cut = p.shift * .6; } }

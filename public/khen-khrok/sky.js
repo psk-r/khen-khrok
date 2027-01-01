@@ -56,10 +56,12 @@ window.KrokSky = (() => {
         t: Date.parse(x.time), cloud: (i.cloud_area_fraction ?? 20) / 100,
         fog: code.includes('fog') ? 1 : (i.fog_area_fraction ?? 0) / 100,
         rain: n.details?.precipitation_amount ?? 0, temp: i.air_temperature, thunder: code.includes('thunder'),
+        dew: i.dew_point_temperature, rh: (i.relative_humidity ?? 70) / 100, wind: i.wind_speed, dir: i.wind_from_direction, el: j.geometry?.coordinates?.[2],
       };
     });
   }
   // อากาศ 48 ชั่วโมงจากวันและชั่วโมงเดียวกันในสถิติ 1 ปี y = ปี พ.ศ. ของข้อมูล โหลดไฟล์เฉพาะตอนดึงพยากรณ์ไม่ได้
+  const YEAR = new URL('wx-year.txt', globalThis.document?.currentScript?.src || 'https://x/'); // อยู่ข้างไฟล์นี้เสมอ ไม่ว่าเปิดจากเกมไหน
   let year = null;
   const RAIN = [0, 0, .5, 1.5, 4];
   function past(txt, k, ms) {
@@ -73,7 +75,7 @@ window.KrokSky = (() => {
     });
   }
   async function history(k, ms) {
-    try { return past(await (year ??= fetch('wx-year.txt').then(r => { if (!r.ok) throw r.status; return r.text(); })), k, ms); }
+    try { return past(await (year ??= fetch(YEAR).then(r => { if (!r.ok) throw r.status; return r.text(); })), k, ms); }
     catch { year = null; return null; }
   }
   async function load(lat, lon) {
