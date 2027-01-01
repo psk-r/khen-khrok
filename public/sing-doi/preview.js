@@ -5,7 +5,7 @@
   const W = await SingWorld(T, R, 'suthep'), C = SingCar(T), cam = new T.PerspectiveCamera(60, 1, .3, 50000), { V } = W;
   const cars = [C.hatch('#f4c20d', '7'), C.songthaew(), C.hatch('#1458c8', '3'), C.hatch('#e8e9ea', '12')]; cars.forEach(c => W.scene.add(c));
   const beams = [-.55, .55].map(() => { const l = new T.SpotLight('#ffe9c4', 0, 190, .7, 1, 1); W.scene.add(l, l.target); return l; }), fill = new T.PointLight('#ffe2b5', 0, 26, 1.6); W.scene.add(fill);
-  const place = (c, s, off, yaw = 0) => { const q = W.at(s), q2 = W.at(s + .7); c.position.copy(q.p).addScaledVector(q.r, off); c.position.y += .07 * (1 - Math.abs(off) / W.HALF); const f = q.t.clone(); f.y = (q2.p.y - q.p.y) / (W.step * .7); c.rotation.set(0, 0, 0); c.lookAt(c.position.clone().sub(f)); c.rotateY(yaw); c.visible = true; return c; };
+  const place = (c, s, off, yaw = 0) => { const q = W.at(s), q2 = W.at(s + .7); c.position.copy(q.p).addScaledVector(q.r, off); c.position.y += W.camber(s, off); const f = q.t.clone(); f.y = (q2.p.y - q.p.y) / (W.step * .7); c.rotation.set(0, 0, 0); c.lookAt(c.position.clone().sub(f)); c.rotateY(yaw); c.visible = true; return c; };
   const day = (h, d = '2027-01-01') => Date.parse(`${d}T${h}:00+07:00`), CLR = { cloud: .3, fog: 0, rain: 0 };
   function shot({ s, ms, w = CLR, list = [], cam: cf, fov = 60, exp = 1, high, size, tree }) {
     cars.forEach(c => c.visible = false); const q = W.at(s), day = W.setSky(ms, w).day; list.forEach(a => place(cars[a[0]], a[1], a[2], a[3]));
