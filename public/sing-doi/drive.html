@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8"><title>ซิ่งขึ้นดอย ทดลองขับ</title>
-<meta name="claude:search" content="เกมแข่งรถ 3D ขึ้นดอยสุเทพ ช่วงทดลองขับ 1.5 กม. แรกตามแนวถนนจริง เลือกของแต่งรถ เวลา และอากาศ แล้วขับจับเวลา มีตัววัดเฟรม ฉากกลางคืนถนนเปียกแบบเกมแข่งรถยุค 2000">
+<meta name="claude:search" content="เกมแข่งรถ 3D บนถนนจริงในเมืองไทย เริ่มจากหน้าเปิดเกม เข้าอู่เลือกรถและของแต่ง แล้วเลือกเส้นทางจากแผนที่ดาวเทียมประเทศไทย 40 หมุด ตอนนี้ขับได้ที่ดอยสุเทพ 3 ช่วง ตั้งแต่หน้า ม.เชียงใหม่ ถึงพระธาตุ จับเวลาตามเวลาและอากาศที่เลือก">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="stylesheet" href="../khen-khrok/fonts/face.css"><link rel="stylesheet" href="drive.css"></head><body>
 <canvas id="c"></canvas>
@@ -13,25 +13,42 @@
 </div>
 <div id="fps" hidden></div><div id="big" role="status"></div><div id="tip" role="status"></div>
 <div id="pad" hidden><div id="steer"><i></i></div><div id="feet"><div id="lever"><button id="up">เกียร์ขึ้น</button><button id="down">เกียร์ลง</button><button id="clutch">คลัตช์ N</button><button id="knob">คันเกียร์</button></div><button id="hand">เบรกหลัง</button><button id="brake">เบรก</button><button id="gas">เร่ง</button></div></div>
-<main id="menu">
-  <h1>ซิ่งขึ้นดอย</h1><p id="sub">ทดลองขับดอยสุเทพ</p>
-  <div id="load"><i></i><span>กำลังสร้างดอย</span></div>
+<main id="menu" data-at="title">
+  <section id="title" aria-label="หน้าเปิดเกม">
+    <div><h1>ซิ่งขึ้นดอย</h1><p id="sub">ถนนจริง ภูเขาจริง อากาศจริงของวันนั้น</p>
+    <div id="load"><i></i><span>กำลังสร้างดอย</span></div><button id="enter" type="button" hidden>เข้าเกม</button></div>
+    <details><summary>ที่มาข้อมูลและโมเดล</summary><p>ตัวถังรถดัดแปลงจาก “Volkswagen Polo sedan” โดย poormancantaffordto3dmodels บน <a href="https://sketchfab.com/3d-models/004bef020bb34445b2b31e97552cd421">Sketchfab</a> สัญญาอนุญาต <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ถนนและอาคาร © ผู้ร่วมสร้าง OpenStreetMap และ Overture Maps Foundation ความสูง Copernicus DEM GLO-30 © DLR/Airbus จัดทำโดย ESA ภาพดาวเทียม Copernicus Sentinel-2 และภาพทั้งประเทศจาก ESA WorldCover 2021 (CC BY 4.0) เสียงเครื่องเป็นเสียงสังเคราะห์ จูนจากการวัดความถี่เสียงจริงของเครื่อง 4 สูบ รวมถึง “4A-GE Engine Starting and Loop” โดย qopsinonstudios บน <a href="https://freesound.org/people/qopsinonstudios/sounds/509628/">Freesound</a> (CC BY 4.0) ฝุ่น PM2.5 จาก <a href="https://open-meteo.com/">Open-Meteo</a> (แบบจำลอง CAMS) อากาศจาก MET Norway และสถิติย้อนหลัง</p></details>
+  </section>
   <form id="set" hidden>
-    <section id="wx" aria-label="พยากรณ์อากาศ"></section>
-    <fieldset id="part"><legend>ช่วงถนน</legend></fieldset>
-    <fieldset id="cars"><legend>รถ</legend></fieldset>
-    <p id="temp" hidden>คันนี้ยังใช้ตัวถังเห็บหมาไปก่อน เครื่อง เกียร์ และน้ำหนักเป็นของรุ่นจริงแล้ว</p>
-    <fieldset id="mods"><legend>แต่งรถ</legend></fieldset>
-    <fieldset id="gearbox"><legend>เกียร์</legend></fieldset>
-    <fieldset id="paint"><legend>สี</legend></fieldset>
-    <fieldset id="sky"><legend>เวลาและอากาศ</legend></fieldset>
+    <section id="garage" aria-label="เลือกรถและแต่งรถ">
+      <header><button type="button" class="back" data-to="title">กลับ</button><h2>อู่แต่งรถ</h2></header>
+      <div id="who"><button type="button" id="cprev" aria-label="คันก่อนหน้า"><svg viewBox="0 0 24 24"><path d="M15 4L7 12l8 8"/></svg></button><div><h3 id="cname"></h3><p id="creal"></p></div><button type="button" id="cnext" aria-label="คันถัดไป"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button></div>
+      <fieldset id="cars"><legend>รถ</legend></fieldset>
+      <dl id="spec"></dl>
+      <p id="temp" hidden>คันนี้ยังใช้ตัวถังเห็บหมาไปก่อน เครื่อง เกียร์ และน้ำหนักเป็นของรุ่นจริงแล้ว</p>
+      <fieldset id="mods"><legend>ของแต่ง</legend></fieldset>
+      <fieldset id="paint"><legend>สี</legend></fieldset>
+      <fieldset id="gearbox"><legend>เกียร์</legend></fieldset>
+      <p id="keys">ลูกศรขับ, <span id="gkeys"></span>, N ค้างไว้ เหยียบคลัตช์, Shift เบรกหลัง, C เปลี่ยนกล้อง, R เริ่มใหม่, Esc พัก</p>
+      <button id="tomap" class="main" type="button">เลือกแผนที่</button>
+    </section>
     <p id="hint">ลากที่รถเพื่อหมุนดูรอบคัน</p>
-    <button id="go" type="submit">ออกตัว</button>
-    <p id="keys">ลูกศรขับ, <span id="gkeys"></span>, N ค้างไว้ เหยียบคลัตช์, Shift เบรกหลัง, C เปลี่ยนกล้อง, R เริ่มใหม่, Esc พัก</p>
+    <section id="thai" aria-label="เลือกแผนที่">
+      <div id="tmap"><img id="tland" data-src="thai/thai.webp" width="2136" height="3672" alt="ภาพดาวเทียมประเทศไทย" draggable="false"><div id="tpins"></div></div>
+      <div id="tlist"><header><button type="button" class="back" data-to="garage">กลับ</button><h2>เลือกแผนที่</h2></header><div id="treg" role="group" aria-label="ภาค"></div><div id="tnames"></div><p id="thow">เลื่อนล้อเมาส์หรือกดลูกศรขึ้นลงเพื่อไล่หมุด ซ้ายขวาข้ามภาค</p></div>
+      <div id="tinfo" aria-live="polite">
+        <div id="thead"><button type="button" id="tprev" aria-label="หมุดก่อนหน้า"><svg viewBox="0 0 24 24"><path d="M15 4L7 12l8 8"/></svg></button><div><h3 id="tn"></h3><p id="tp"></p></div><button type="button" id="tnext" aria-label="หมุดถัดไป"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button></div>
+        <div id="tbig"><p><b id="tkm"></b>กม.</p><p><b id="tc"></b>โค้ง</p><p><b id="tx"></b>% ชันสุด</p></div>
+        <div id="tdraw"><svg viewBox="-54 -54 108 108" aria-hidden="true"><path id="troad"/><circle id="ts" r="3.4"/><circle id="tf" r="4.6"/></svg><svg id="tel" viewBox="0 0 300 62" preserveAspectRatio="none" aria-hidden="true"><path id="tef"/><path id="te"/></svg></div><p id="tends"><span id="th"></span><span id="th2"></span></p>
+        <ul id="tg"></ul><dl id="td"></dl>
+        <p id="tsoon">เส้นทางนี้วัดจากถนนจริงแล้ว แต่ยังไม่ได้สร้างฉาก ตอนนี้ขับได้ที่ดอยสุเทพ</p>
+        <div id="tplay"><fieldset id="part"><legend>ช่วงถนน</legend></fieldset><p id="about"></p><fieldset id="sky"><legend>เวลาและอากาศ</legend></fieldset><section id="wx" aria-label="พยากรณ์อากาศ"></section></div>
+        <button id="go" class="main" type="submit">ออกตัว</button>
+      </div>
+    </section>
   </form>
-  <details><summary>ที่มาข้อมูลและโมเดล</summary><p>ตัวถังรถดัดแปลงจาก “Volkswagen Polo sedan” โดย poormancantaffordto3dmodels บน <a href="https://sketchfab.com/3d-models/004bef020bb34445b2b31e97552cd421">Sketchfab</a> สัญญาอนุญาต <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ถนนและอาคาร © ผู้ร่วมสร้าง OpenStreetMap และ Overture Maps Foundation ความสูง Copernicus DEM GLO-30 © DLR/Airbus จัดทำโดย ESA ภาพดาวเทียม Copernicus Sentinel-2 เสียงเครื่องเป็นเสียงสังเคราะห์ จูนจากการวัดความถี่เสียงจริงของเครื่อง 4 สูบ รวมถึง “4A-GE Engine Starting and Loop” โดย qopsinonstudios บน <a href="https://freesound.org/people/qopsinonstudios/sounds/509628/">Freesound</a> (CC BY 4.0) ฝุ่น PM2.5 จาก <a href="https://open-meteo.com/">Open-Meteo</a> (แบบจำลอง CAMS) อากาศจาก MET Norway และสถิติย้อนหลัง</p></details>
 </main>
-<section id="end" hidden><h2 id="et"></h2><p id="eb"></p><dl id="er"></dl><div><button id="again">ขับอีกรอบ</button><button id="back">กลับไปแต่งรถ</button><button id="copy">คัดลอกผล</button></div></section>
+<section id="end" hidden><h2 id="et"></h2><p id="eb"></p><dl id="er"></dl><div><button id="again">ขับอีกรอบ</button><button id="back">กลับเมนู</button><button id="copy">คัดลอกผล</button></div></section>
 <script src="../khen-khrok/three.min.js"></script><script src="../khen-khrok/sky.js"></script>
-<script src="sedan.js"></script><script src="post.js"></script><script src="world.js"></script><script src="air.js"></script><script src="ride.js"></script><script src="sound.js"></script><script src="live.js"></script><script src="drive.js"></script>
+<script src="sedan.js"></script><script src="post.js"></script><script src="world.js"></script><script src="marks.js"></script><script src="air.js"></script><script src="ride.js"></script><script src="sound.js"></script><script src="maps.js"></script><script src="thai.js"></script><script src="live.js"></script><script src="drive.js"></script>
 </body></html>

@@ -26,11 +26,13 @@ def heights(X):
     lo,la=INV.transform(X[:,0],X[:,1]);h=np.zeros(len(X))
     for t in {(int(a),int(b)) for a,b in zip(la,lo)}:
         if t not in DEM:
-            r=rasterio.open(f'raw/N{t[0]}_00_E{t[1]:03d}.tif');DEM[t]=(gaussian_filter(r.read(1).astype(float),.6),~r.transform)
+            r=rasterio.open(f'raw/N{t[0]:02d}_00_E{t[1]:03d}.tif');DEM[t]=(gaussian_filter(r.read(1).astype(float),.6),~r.transform)
         m=(la.astype(int)==t[0])&(lo.astype(int)==t[1]);A,inv=DEM[t];c,w=inv*(lo[m],la[m]);h[m]=map_coordinates(A,[w-.5,c-.5],order=1,mode='nearest')
     return h
 O=json.load(open('routes.json'));res={}
-for k,CUT in [('suthep',None),('tubberk',17400),('phukha',27100),('inthanon',None),('namdang',None)]:
+if len(sys.argv)>1:res=json.load(open("res.json"))
+for k,CUT in [('suthep',None),('tubberk',17400),('phukha',27100),('inthanon',None),("namdang",None)]:
+    if len(sys.argv)>1 and k!=sys.argv[1]:continue
     if k=='suthep':
         m=json.load(open(os.path.join(HERE,'../../../public/sing-doi/suthep/map.json')));r=np.array(m['road']);P=r[:,:2]*[1,-1];h=r[:,2];st=m['step'];lanes=m['lanes'];road=m['road'];tot=st*(len(P)-1);ends=None;tg=None
     else:
