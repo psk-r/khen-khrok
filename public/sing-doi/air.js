@@ -27,13 +27,14 @@
     const Y = new Date(t0 + TZ).getUTCFullYear(), el = +get('E'); return Array.from({ length: 48 }, (_, i) => { const t = Math.floor(ms / HOUR) * HOUR + i * HOUR, d = new Date(t + TZ), at = y => Date.UTC(y, d.getUTCMonth(), d.getUTCMonth() === 1 ? Math.min(28, d.getUTCDate()) : d.getUTCDate(), d.getUTCHours()) - TZ, s = at(Y) >= t0 ? at(Y) : at(Y + 1), j = (s - t0) / HOUR, c = q => R[q].charCodeAt(j) - 33;
       return { t, pm: (c('P') / 4.5) ** 2, rh: Math.min(1, c('H') / 90), wind: c('W') / 6, dir: (R.D.charCodeAt(j) - 65) * 22.5, el, y: new Date(s + TZ).getUTCFullYear() + 543 }; }); }
   const dewOf = (t, rh) => { const g = Math.log(Math.max(.02, rh)) + 17.62 * t / (243.12 + t); return 243.12 * g / (17.62 - g); };
-  let keep = null, year = null;
+  const keep = {}, files = {}, text = u => files[u] ??= fetch(u).then(r => { if (!r.ok) throw r.status; return r.text(); }).catch(e => { delete files[u]; throw e; });
   // ดึงค่าล่าสุดก่อน ไม่ได้จึงใช้ของวันและชั่วโมงเดียวกันเมื่อปีก่อน  คืน { h: อากาศรายชั่วโมง, pm, wy, py: ปี พ.ศ. ของข้อมูลเมื่อไม่ใช่ค่าสด }
-  async function load(pos) { if (keep && Date.now() - keep.at < (keep.ok ? HOUR : 3e5)) return keep; const k = pos.map(v => v.toFixed(2)).join(','), key = 'sing.pm.' + k; let c = null; try { c = JSON.parse(localStorage.getItem(key)); } catch {}
+  // name = แผนที่ที่ยังไม่มีฉาก ใช้ชุดข้อมูล 1 ปีของตัวเองใน wx/
+  async function load(pos, name) { const k = pos.map(v => v.toFixed(2)).join(','), old = keep[k]; if (old && Date.now() - old.at < (old.ok ? HOUR : 3e5)) return old; const file = name ? `wx/${name}.txt` : 'air-year.txt', key = 'sing.pm.' + k; let c = null; try { c = JSON.parse(localStorage.getItem(key)); } catch {}
     const live = async () => { if (c && Date.now() - c.at < HOUR) return c.pm; try { const p = parsePm(await json(URL_PM(...pos))); try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), pm: p })); } catch {} return p; } catch { return dust(c?.pm, Date.now()) != null ? c.pm : null; } };
-    let [h, pm] = await Promise.all([root.KrokSky.load(...pos).catch(() => null), live()]); const wy = h?.[0]?.y || 0; let py = 0;
-    if (!h || wy || !pm) { const q = await (year ??= fetch('air-year.txt').then(r => { if (!r.ok) throw r.status; return r.text(); })).then(t => past(t, k, Date.now())).catch(() => { year = null; return null; });
+    let [h, pm] = await Promise.all([root.KrokSky.load(...pos).catch(() => null), live()]); if (!h && name) h = await text(file).then(t => root.KrokSky.past(t, k, Date.now())).catch(() => null); const wy = h?.[0]?.y || 0; let py = 0;
+    if (!h || wy || !pm) { const q = await text(file).then(t => past(t, k, Date.now())).catch(() => null);
       if (q && wy) h = h.map(x => { const o = hour(q, x.t); return o ? { ...x, rh: o.rh, wind: o.wind, dir: o.dir, el: o.el, dew: x.temp == null ? undefined : dewOf(x.temp, o.rh) } : x; }); if (q && !pm) { pm = { t0: q[0].t, v: q.map(x => x.pm) }; py = q[0].y; } }
-    return keep = { at: Date.now(), ok: !!h && !wy && !py && !!pm, h, pm, wy, py }; }
+    return keep[k] = { at: Date.now(), ok: !!h && !wy && !py && !!pm, h, pm, wy, py }; }
   root.SingAir = { at, look, dawn, level, from, far, hour, dust, load, past, dewOf, parsePm, URL_PM };
 })(typeof window === 'undefined' ? globalThis : window);

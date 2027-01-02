@@ -24,4 +24,5 @@ for k,(w,v) in list(WD.items())[::-1]:
         xy=shapely.get_coordinates(q);dr.line([((x-97)*P*K,(21-y)*P*K) for x,y in xy],fill=255,width=w,joint='curve')
     acc=np.maximum(acc,np.asarray(im.resize((W,H),Image.LANCZOS)).astype('f4')/255*v)
 c=c*(1-.55*np.clip(G(acc,3)*2,0,1));c=c+np.array([.5,.55,.53])[:,None,None]*G(acc,5)*.25;c=c+(np.array([.66,.69,.67])[:,None,None]-c)*np.clip(acc*1.1,0,1)
-im=Image.fromarray((np.clip(c,0,1).transpose(1,2,0)*255).astype('u1')).crop((int(.05*P),int(.35*P),int(8.95*P),int(15.65*P)));print(im.size);im.save(out,quality=84,method=5)
+c=np.clip(c,0,1)[:,int(.35*P):int(15.65*P),int(.05*P):int(8.95*P)];h,w=c.shape[1:];yy,xx=np.mgrid[0:h,0:w];f=np.clip(np.minimum.reduce([yy,xx,h-1-yy,w-1-xx])/56,0,1);f=f*f*(3-2*f);bg=np.array([5,13,18])[:,None,None]/255   # ขอบภาพจางเข้าพื้นหลังของหน้า
+im=Image.fromarray(((c*f+bg*(1-f)).transpose(1,2,0)*255).astype('u1'));print(im.size);im.save(out,quality=84,method=5)

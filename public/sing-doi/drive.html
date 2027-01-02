@@ -34,15 +34,16 @@
     </section>
     <p id="hint">ลากที่รถเพื่อหมุนดูรอบคัน</p>
     <section id="thai" aria-label="เลือกแผนที่">
-      <div id="tmap"><img id="tland" data-src="thai/thai.webp" width="2136" height="3672" alt="แผนที่ถนนประเทศไทย" draggable="false"><div id="tpins"></div></div><div id="tzoom"><button type="button" id="tin" aria-label="ซูมเข้า"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="tout" aria-label="ซูมออก"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button type="button" id="tall" aria-label="ดูทั้งประเทศ"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+      <div id="tmap"><img id="tland" data-src="thai/thai.webp" width="2136" height="3672" alt="แผนที่ถนนประเทศไทย" draggable="false"><div id="tpins"></div><div id="tview"><div><img id="tvi" width="640" height="384" alt="" draggable="false"><svg viewBox="0 0 640 384" aria-hidden="true"><path id="tv0"/><path id="tv1" pathLength="1"/><circle id="tvs" r="8"/><circle id="tvf" r="10"/></svg><p id="tvw"></p><h4 id="tvn"></h4></div></div></div><div id="tzoom"><button type="button" id="tin" aria-label="ซูมเข้า"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="tout" aria-label="ซูมออก"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button type="button" id="tall" aria-label="ดูทั้งประเทศ"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
       <div id="tlist"><header><button type="button" class="back" data-to="garage">กลับ</button><h2>เลือกแผนที่</h2></header><div id="treg" role="group" aria-label="ภาค"></div><div id="tnames"></div><p id="thow">เลื่อนล้อเมาส์หรือกดลูกศรขึ้นลงเพื่อไล่หมุด ซ้ายขวาข้ามภาค ปุ่ม + − ซูม</p></div>
       <div id="tinfo" aria-live="polite">
         <div id="thead"><button type="button" id="tprev" aria-label="หมุดก่อนหน้า"><svg viewBox="0 0 24 24"><path d="M15 4L7 12l8 8"/></svg></button><div><h3 id="tn"></h3><p id="tp"></p></div><button type="button" id="tnext" aria-label="หมุดถัดไป"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button></div>
         <div id="tbig"><p><b id="tkm"></b>กม.</p><p><b id="tc"></b>โค้ง</p><p><b id="tx"></b>% ชันสุด</p></div>
         <div id="tdraw"><svg viewBox="-54 -54 108 108" aria-hidden="true"><path id="troad"/><circle id="ts" r="3.4"/><circle id="tf" r="4.6"/></svg><svg id="tel" viewBox="0 0 300 62" preserveAspectRatio="none" aria-hidden="true"><path id="tef"/><path id="te"/></svg></div><p id="tends"><span id="th"></span><span id="th2"></span></p>
+        <div id="tplay"><fieldset id="part"><legend>ช่วงถนน</legend></fieldset><p id="about"></p><fieldset id="sky"><legend>เวลาและอากาศ</legend></fieldset></div>
+        <section id="wx" aria-label="พยากรณ์อากาศ"></section>
         <ul id="tg"></ul><dl id="td"></dl>
         <p id="tsoon">เส้นทางนี้วัดจากถนนจริงแล้ว แต่ยังไม่ได้สร้างฉาก ตอนนี้ขับได้ที่ดอยสุเทพ</p>
-        <div id="tplay"><fieldset id="part"><legend>ช่วงถนน</legend></fieldset><p id="about"></p><fieldset id="sky"><legend>เวลาและอากาศ</legend></fieldset><section id="wx" aria-label="พยากรณ์อากาศ"></section></div>
         <button id="go" class="main" type="submit">ออกตัว</button>
       </div>
     </section>
@@ -50,5 +51,5 @@
 </main>
 <section id="end" hidden><h2 id="et"></h2><p id="eb"></p><dl id="er"></dl><div><button id="again">ขับอีกรอบ</button><button id="back">กลับเมนู</button><button id="copy">คัดลอกผล</button></div></section>
 <script src="../khen-khrok/three.min.js"></script><script src="../khen-khrok/sky.js"></script>
-<script src="sedan.js"></script><script src="post.js"></script><script src="world.js"></script><script src="marks.js"></script><script src="air.js"></script><script src="ride.js"></script><script src="sound.js"></script><script src="maps.js"></script><script src="thai.js"></script><script src="live.js"></script><script src="drive.js"></script>
+<script src="sedan.js"></script><script src="post.js"></script><script src="world.js"></script><script src="marks.js"></script><script src="air.js"></script><script src="ride.js"></script><script src="sound.js"></script><script src="maps.js"></script><script src="views.js"></script><script src="thai.js"></script><script src="live.js"></script><script src="drive.js"></script>
 </body></html>
