@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8"><title>ซิ่งขึ้นดอย ทดลองขับ</title>
-<meta name="claude:search" content="เกมแข่งรถ 3D บนถนนจริงในเมืองไทย เริ่มจากหน้าเปิดเกม เข้าอู่เลือกรถและของแต่ง แล้วเลือกเส้นทางจากแผนที่ดาวเทียมประเทศไทย 40 หมุด ตอนนี้ขับได้ที่ดอยสุเทพ 3 ช่วง ตั้งแต่หน้า ม.เชียงใหม่ ถึงพระธาตุ จับเวลาตามเวลาและอากาศที่เลือก">
+<meta name="claude:search" content="เกมแข่งรถ 3D บนถนนจริงในเมืองไทย เริ่มจากหน้าเปิดเกม เข้าอู่เลือกรถและของแต่ง แล้วเลือกเส้นทางจากแผนที่ถนนประเทศไทยสีดำ 40 หมุด ตอนนี้ขับได้ที่ดอยสุเทพ 3 ช่วง ตั้งแต่หน้า ม.เชียงใหม่ ถึงพระธาตุ จับเวลาตามเวลาและอากาศที่เลือก">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="stylesheet" href="../khen-khrok/fonts/face.css"><link rel="stylesheet" href="drive.css"></head><body>
 <canvas id="c"></canvas>
@@ -17,7 +17,7 @@
   <section id="title" aria-label="หน้าเปิดเกม">
     <div><h1>ซิ่งขึ้นดอย</h1><p id="sub">ถนนจริง ภูเขาจริง อากาศจริงของวันนั้น</p>
     <div id="load"><i></i><span>กำลังสร้างดอย</span></div><button id="enter" type="button" hidden>เข้าเกม</button></div>
-    <details><summary>ที่มาข้อมูลและโมเดล</summary><p>ตัวถังรถดัดแปลงจาก “Volkswagen Polo sedan” โดย poormancantaffordto3dmodels บน <a href="https://sketchfab.com/3d-models/004bef020bb34445b2b31e97552cd421">Sketchfab</a> สัญญาอนุญาต <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ถนนและอาคาร © ผู้ร่วมสร้าง OpenStreetMap และ Overture Maps Foundation ความสูง Copernicus DEM GLO-30 © DLR/Airbus จัดทำโดย ESA ภาพดาวเทียม Copernicus Sentinel-2 และภาพทั้งประเทศจาก ESA WorldCover 2021 (CC BY 4.0) เสียงเครื่องเป็นเสียงสังเคราะห์ จูนจากการวัดความถี่เสียงจริงของเครื่อง 4 สูบ รวมถึง “4A-GE Engine Starting and Loop” โดย qopsinonstudios บน <a href="https://freesound.org/people/qopsinonstudios/sounds/509628/">Freesound</a> (CC BY 4.0) ฝุ่น PM2.5 จาก <a href="https://open-meteo.com/">Open-Meteo</a> (แบบจำลอง CAMS) อากาศจาก MET Norway และสถิติย้อนหลัง</p></details>
+    <details><summary>ที่มาข้อมูลและโมเดล</summary><p>ตัวถังรถดัดแปลงจาก “Volkswagen Polo sedan” โดย poormancantaffordto3dmodels บน <a href="https://sketchfab.com/3d-models/004bef020bb34445b2b31e97552cd421">Sketchfab</a> สัญญาอนุญาต <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ถนนและอาคาร © ผู้ร่วมสร้าง OpenStreetMap และ Overture Maps Foundation ความสูง Copernicus DEM GLO-30 © DLR/Airbus จัดทำโดย ESA ภาพดาวเทียม Copernicus Sentinel-2 เสียงเครื่องเป็นเสียงสังเคราะห์ จูนจากการวัดความถี่เสียงจริงของเครื่อง 4 สูบ รวมถึง “4A-GE Engine Starting and Loop” โดย qopsinonstudios บน <a href="https://freesound.org/people/qopsinonstudios/sounds/509628/">Freesound</a> (CC BY 4.0) ฝุ่น PM2.5 จาก <a href="https://open-meteo.com/">Open-Meteo</a> (แบบจำลอง CAMS) อากาศจาก MET Norway และสถิติย้อนหลัง</p></details>
   </section>
   <form id="set" hidden>
     <section id="garage" aria-label="เลือกรถและแต่งรถ">
@@ -34,8 +34,8 @@
     </section>
     <p id="hint">ลากที่รถเพื่อหมุนดูรอบคัน</p>
     <section id="thai" aria-label="เลือกแผนที่">
-      <div id="tmap"><img id="tland" data-src="thai/thai.webp" width="2136" height="3672" alt="ภาพดาวเทียมประเทศไทย" draggable="false"><div id="tpins"></div></div>
-      <div id="tlist"><header><button type="button" class="back" data-to="garage">กลับ</button><h2>เลือกแผนที่</h2></header><div id="treg" role="group" aria-label="ภาค"></div><div id="tnames"></div><p id="thow">เลื่อนล้อเมาส์หรือกดลูกศรขึ้นลงเพื่อไล่หมุด ซ้ายขวาข้ามภาค</p></div>
+      <div id="tmap"><img id="tland" data-src="thai/thai.webp" width="2136" height="3672" alt="แผนที่ถนนประเทศไทย" draggable="false"><div id="tpins"></div></div><div id="tzoom"><button type="button" id="tin" aria-label="ซูมเข้า"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="tout" aria-label="ซูมออก"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button type="button" id="tall" aria-label="ดูทั้งประเทศ"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+      <div id="tlist"><header><button type="button" class="back" data-to="garage">กลับ</button><h2>เลือกแผนที่</h2></header><div id="treg" role="group" aria-label="ภาค"></div><div id="tnames"></div><p id="thow">เลื่อนล้อเมาส์หรือกดลูกศรขึ้นลงเพื่อไล่หมุด ซ้ายขวาข้ามภาค ปุ่ม + − ซูม</p></div>
       <div id="tinfo" aria-live="polite">
         <div id="thead"><button type="button" id="tprev" aria-label="หมุดก่อนหน้า"><svg viewBox="0 0 24 24"><path d="M15 4L7 12l8 8"/></svg></button><div><h3 id="tn"></h3><p id="tp"></p></div><button type="button" id="tnext" aria-label="หมุดถัดไป"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button></div>
         <div id="tbig"><p><b id="tkm"></b>กม.</p><p><b id="tc"></b>โค้ง</p><p><b id="tx"></b>% ชันสุด</p></div>

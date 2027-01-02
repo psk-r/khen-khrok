@@ -1,22 +1,27 @@
-# วาดภาพแผนที่ประเทศไทยจาก sat.npy + dem.npy (5-thai.py) และรูปจังหวัด   python3 -I 6-thai.py <โฟลเดอร์> <th.parquet> <ไฟล์ .webp>
+# วาดแผนที่ประเทศไทยโทนเกมแข่งรถกลางคืนจาก dem.npy (5-thai.py) ถนนหลัก (5-roads.py) และรูปจังหวัด   python3 6-thai.py <โฟลเดอร์> <th.parquet> <throads.parquet> <ไฟล์ .webp>
 import sys,numpy as np,shapely,pyarrow.parquet as pq,rasterio.features as rf
 from rasterio.transform import from_bounds
-from scipy.ndimage import gaussian_filter as G,distance_transform_edt as edt,zoom
-from PIL import Image
-o,p,out=sys.argv[1:4];S=np.load(o+'/sat.npy');D=np.load(o+'/dem.npy');P=240;X0,Y1=97,21;_,H,W=S.shape
-L=[shapely.from_wkb(r['geometry']) for r in pq.read_table(p).to_pylist() if r['class']=='land'];TF=from_bounds(97,5,106,21,W,H)
-th=rf.rasterize(L,(H,W),transform=TF).astype('f4');no=(S.sum(0)==0);land=D>0.3
-rgb=np.clip(S/10000,0,1);miss=no&land
-# สีธรรมชาติ: ยืดช่วง แล้วเติมที่ภาพดาวเทียมขาดด้วยสีตามความสูง
-lo,hi=.012,.155;c=np.clip((rgb-np.array([.018,.022,.030])[:,None,None])/(hi-lo),0,1)**.62;g=c.mean(0);c=g+(c-g)*1.18
-ramp=np.stack([np.interp(D,[0,300,1200,2500],v) for v in([.42,.34,.24,.30],[.45,.38,.30,.32],[.27,.24,.19,.24])]);c=np.where(miss,ramp,c)
-# แสงแดดเฉียงจากตะวันตกเฉียงเหนือ 2 ขนาด + เงาร่องเขา
+from scipy.ndimage import gaussian_filter as G,zoom
+from PIL import Image,ImageDraw
+o,p,rd,out=sys.argv[1:5];D=np.load(o+'/dem.npy');P=240;H,W=D.shape
+rows=pq.read_table(p).to_pylist();L=[shapely.from_wkb(r['geometry']) for r in rows if r['class']=='land'];TF=from_bounds(97,5,106,21,W,H)
+th=rf.rasterize(L,(H,W),transform=TF).astype('f4');land=G((D>0.3).astype('f4'),.7);t=G(th,.8)
 def shade(h,z):
     gy,gx=np.gradient(h*z/(111000/P));n=np.sqrt(gx*gx+gy*gy+1);l=np.array([-.55,-.55,.63]);l/=np.linalg.norm(l);return(-gx*l[0]-gy*l[1]+l[2])/n
-D2=G(D,1);sh=.62*shade(D,3.2)+.38*shade(G(D,4),7);flat=.63/np.linalg.norm([.55,.55,.63]);sh=np.clip(1+(sh-flat)*1.25,.28,1.75);ao=np.clip(1-(G(D,9)-D)/900,.72,1.12);c=c*sh*ao
-# ทะเล: ตื้นเขียวอมฟ้า ลึกน้ำเงิน พร้อมคลื่นบาง ๆ
-sea=~land;sea=G(sea.astype('f4'),.7);big=G((~land).astype('f4'),6)>.5;d=edt(~land)/P;rng=np.random.default_rng(3);w=G(rng.normal(size=(H,W)),(1,3));w/=w.std();deep=np.clip(d/1.1,0,1)**.5
-col=np.stack([.13*(1-deep)+.018*deep,.42*(1-deep)+.10*deep,.47*(1-deep)+.21*deep])*(1+.05*w);c=c*(1-sea)+col*sea
-# นอกประเทศ: จางและมืดลง  ขอบประเทศมีเงาและเส้นสว่าง
-t=G(th,.8);out_=1-t;grey=c.mean(0);c=np.where(sea>.5,c,(grey+(c-grey)*.35)*.42*out_+c*t*1.08);glow=np.exp(-(edt(th<.5)/7.)**1.2)*(th<.5);c=c*(1-.35*glow*(1-sea));e=np.clip(G(th,1.1)*(1-G(th,1.1))*4,0,1)**2;c=c+(np.array([1,.86,.55])[:,None,None]-c)*e*.55
-im=Image.fromarray((np.clip(c,0,1).transpose(1,2,0)*255).astype('u1'));im=im.crop((int(.05*P),int(.35*P),int(8.95*P),int(15.65*P)));print(im.size);im.save(out,quality=82,method=6);im.resize((im.width//3,im.height//3)).save(o+'/prev.png')
+flat=.63/np.linalg.norm([.55,.55,.63]);sh=np.clip(1+(.5*shade(G(D,1.5),3)+.5*shade(G(D,5),8)-flat)*.9,.45,1.5)
+rng=np.random.default_rng(5);grit=sum(zoom(rng.normal(size=(H//s+2,W//s+2)),s,order=1)[:H,:W]*a for s,a in((60,.05),(20,.035),(1,.02)))
+hi=np.clip(G(D,6)/1500,0,1);a=np.array([.085,.095,.088])[:,None,None];b=np.array([.15,.18,.155])[:,None,None]
+c=1.5*(a+(b-a)*hi)*sh*(1+grit);c=c*(t*1.0+(1-t)*.42)
+d=G(land,14);sea=np.array([.03,.088,.118])[:,None,None]*(1+grit*1.5)+np.array([.01,.05,.06])[:,None,None]*np.clip(d*2,0,1);c=c*land+sea*(1-land)
+e=np.clip(G(th,1.2)*(1-G(th,1.2))*4,0,1);c=c+np.array([.16,.2,.19])[:,None,None]*e*1.1
+# ถนน: เส้นใหญ่สว่าง เส้นรองจาง วาดละเอียด 2 เท่า
+K=2;WD={'motorway':(10,1),'trunk':(8,1),'primary':(4,.68),'secondary':(2,.3)};prep=shapely.union_all(L).buffer(.01);shapely.prepare(prep);R={k:[] for k in WD};tb=pq.read_table(rd)
+g=shapely.from_wkb(tb['geometry'].to_numpy(zero_copy_only=False));cl=tb['class'].to_numpy(zero_copy_only=False);ok=shapely.intersects(prep,g);print(ok.sum())
+acc=np.zeros((H,W),'f4')
+for k,(w,v) in list(WD.items())[::-1]:
+    im=Image.new('L',(W*K,H*K));dr=ImageDraw.Draw(im)
+    for q in g[ok&(cl==k)]:
+        xy=shapely.get_coordinates(q);dr.line([((x-97)*P*K,(21-y)*P*K) for x,y in xy],fill=255,width=w,joint='curve')
+    acc=np.maximum(acc,np.asarray(im.resize((W,H),Image.LANCZOS)).astype('f4')/255*v)
+c=c*(1-.55*np.clip(G(acc,3)*2,0,1));c=c+np.array([.5,.55,.53])[:,None,None]*G(acc,5)*.25;c=c+(np.array([.66,.69,.67])[:,None,None]-c)*np.clip(acc*1.1,0,1)
+im=Image.fromarray((np.clip(c,0,1).transpose(1,2,0)*255).astype('u1')).crop((int(.05*P),int(.35*P),int(8.95*P),int(15.65*P)));print(im.size);im.save(out,quality=84,method=5)
